@@ -19,6 +19,14 @@ export function MathExpr({ tex, display = false, className }: MathExprProps) {
         displayMode: display,
         throwOnError: false,
         strict: false,
+        macros: {
+          '\\weights': '\\htmlClass{text-qubo-neg}{A}',
+          '\\observed': '\\htmlClass{text-qubo-neg}{b}',
+          '\\secret': '\\htmlClass{text-brand}{s}',
+          '\\candidate': '\\htmlClass{text-brand}{\\hat{s}}',
+        },
+        trust: context => context.command === '\\htmlClass'
+          && ['text-qubo-neg', 'text-brand'].includes(context.class),
       })
     } catch {
       return tex
