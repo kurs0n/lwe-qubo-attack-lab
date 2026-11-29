@@ -1,16 +1,13 @@
-import { useState } from 'react'
 import { SearchSpace } from './components/article/SearchSpace'
 import { CandidateEnergies } from './components/article/CandidateEnergies'
-import { openingGuess } from './components/article/observation-example'
 import { MotionConfig } from 'motion/react'
 import { ObservationPreview } from './components/article/ObservationPreview'
 import { GuessScore } from './components/article/GuessScore'
+import { QuboScore } from './components/article/QuboScore'
 import { ArticleLayout } from './components/layout/ArticleLayout'
 import { ArticleParagraph } from './components/ui/ArticleParagraph'
 
 export function App() {
-  const [guess, setGuess] = useState(openingGuess)
-
   return (
     <MotionConfig reducedMotion="user">
       <ArticleLayout>
@@ -31,9 +28,10 @@ export function App() {
           </ArticleParagraph>
         </header>
         <ObservationPreview />
-        <GuessScore guess={guess} onGuess={setGuess} />
-        <CandidateEnergies guess={guess} onGuess={setGuess} />
+        <GuessScore />
+        <CandidateEnergies />
         <SearchSpace />
+        <QuboScore />
       </ArticleLayout>
     </MotionConfig>
   )

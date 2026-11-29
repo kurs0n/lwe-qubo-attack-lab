@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { FigureButton } from '../ui/FigureButton'
 import { AnimatedValue } from '../ui/AnimatedValue'
 import { BitSwitch } from '../ui/BitSwitch'
@@ -9,7 +10,8 @@ import { fixedNoise, observations, openingGuess, scoreGuess, weightedSums } from
 const maxDifference = Math.max(...weightedSums([1, 1, 1, 1]).map((sum, i) =>
   Math.max(Math.abs(observations[i]), Math.abs(sum - observations[i]))))
 
-export function GuessScore({ guess, onGuess }: { guess: number[], onGuess: (bits: number[]) => void }) {
+export function GuessScore() {
+  const [guess, setGuess] = useState(openingGuess)
   const { predicted, differences, squares, energy } = scoreGuess(guess)
 
   return (
@@ -17,7 +19,7 @@ export function GuessScore({ guess, onGuess }: { guess: number[], onGuess: (bits
       <FigureFrame
         title="Score a guess"
         toolbar={
-          <FigureButton icon="reset" label="Retry with the opening guess" onClick={() => onGuess(openingGuess)} />
+          <FigureButton icon="reset" label="Retry with the opening guess" onClick={() => setGuess(openingGuess)} />
         }
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -26,7 +28,7 @@ export function GuessScore({ guess, onGuess }: { guess: number[], onGuess: (bits
             <div className="operand-brackets">
               {guess.map((bit, col) => (
                 <BitSwitch key={col} bit={bit} label={`Candidate bit ${col + 1}`}
-                  onToggle={() => onGuess(guess.map((v, i) => i === col ? 1 - v : v))} />
+                  onToggle={() => setGuess(bits => bits.map((v, i) => i === col ? 1 - v : v))} />
               ))}
             </div>
           </div>

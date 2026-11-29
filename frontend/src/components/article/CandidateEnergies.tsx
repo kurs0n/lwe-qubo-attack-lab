@@ -16,7 +16,8 @@ const byEnergy = [...candidates].sort((a, b) => a.energy - b.energy)
 const minimum = byEnergy[0].energy
 const maximum = byEnergy[byEnergy.length - 1].energy
 
-export function CandidateEnergies({ guess, onGuess }: { guess: number[], onGuess: (bits: number[]) => void }) {
+export function CandidateEnergies() {
+  const [guess, setGuess] = useState(openingGuess)
   const [order, setOrder] = useState<'Binary' | 'Search'>('Binary')
   const [highlight, setHighlight] = useState(false)
   const { differences, energy } = scoreGuess(guess)
@@ -26,7 +27,7 @@ export function CandidateEnergies({ guess, onGuess }: { guess: number[], onGuess
     <div className="mx-auto max-w-3xl">
       <FigureFrame title="Explore the search space" toolbar={
         <FigureButton icon="reset" label="Reset search space" onClick={() => {
-          onGuess(openingGuess)
+          setGuess(openingGuess)
           setOrder('Binary')
           setHighlight(false)
         }} />
@@ -37,7 +38,7 @@ export function CandidateEnergies({ guess, onGuess }: { guess: number[], onGuess
             const marked = highlight && value === minimum
             return (
               <motion.button type="button" key={binary} layout="position" layoutDependency={order}
-                transition={{ layout: SPRINGS.smooth }} aria-pressed={selected} onClick={() => onGuess(bits)}
+                transition={{ layout: SPRINGS.smooth }} aria-pressed={selected} onClick={() => setGuess(bits)}
                 aria-label={`${binary}, energy ${value}${marked ? ', minimum' : ''}`}
                 className={`candidate-card ${marked ? 'minimum' : ''}`}>
                 <span className="flex justify-center gap-0.5" aria-hidden="true">
