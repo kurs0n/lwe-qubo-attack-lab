@@ -93,12 +93,16 @@ export type TraceEvent = Exclude<SolverEvent, "sample">;
 export class TraceCollector {
   private readonly steps: SolverStep[] = [];
   private readonly stride: number;
+  private readonly limit: number;
+  private readonly onStep: ((step: SolverStep) => void) | undefined;
 
   constructor(
-    private readonly total: number,
-    private readonly limit: number,
-    private readonly onStep?: (step: SolverStep) => void,
+    total: number,
+    limit: number,
+    onStep?: (step: SolverStep) => void,
   ) {
+    this.limit = limit;
+    this.onStep = onStep;
     validatePositiveInteger(limit, "traceLimit");
     this.stride = Math.max(1, Math.ceil(total / Math.max(1, limit - 1)));
   }

@@ -1,6 +1,6 @@
-import { Minus, Plus, RotateCw } from 'lucide-react'
+import { Minus, Pause, Play, Plus, RotateCw } from 'lucide-react'
 
-const icons = { reset: RotateCw, plus: Plus, minus: Minus }
+const icons = { reset: RotateCw, plus: Plus, minus: Minus, play: Play, pause: Pause }
 
 interface FigureButtonProps {
   icon: keyof typeof icons
