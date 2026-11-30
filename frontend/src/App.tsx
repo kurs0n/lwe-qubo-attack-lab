@@ -4,6 +4,7 @@ import { MotionConfig } from 'motion/react'
 import { ObservationPreview } from './components/article/ObservationPreview'
 import { GuessScore } from './components/article/GuessScore'
 import { QuboScore } from './components/article/QuboScore'
+import { ExhaustiveSearch } from './components/article/ExhaustiveSearch'
 import { ArticleLayout } from './components/layout/ArticleLayout'
 import { ArticleParagraph } from './components/ui/ArticleParagraph'
 
@@ -32,6 +33,7 @@ export function App() {
         <CandidateEnergies />
         <SearchSpace />
         <QuboScore />
+        <ExhaustiveSearch />
       </ArticleLayout>
     </MotionConfig>
   )

@@ -64,7 +64,7 @@ export function SearchSpace() {
         </div>
 
         <div className="mt-3 text-center text-sm text-ink-secondary" role="status">
-          <strong className="font-mono text-xl text-ink"><AnimatedValue value={total} format={secretCount.format} /></strong> possible secrets
+          <strong className="figure-value text-ink"><AnimatedValue value={total} format={secretCount.format} /></strong> possible secrets
         </div>
         <p id="tile-legend" className="mt-1 text-center text-sm text-ink-secondary">
           {perTile === 1
@@ -73,8 +73,11 @@ export function SearchSpace() {
         </p>
 
         <div className="mt-5 border-t border-border-subtle pt-4">
-          <label htmlFor="secret-length" className="flex justify-between text-sm font-medium">
-            Secret length <span className="font-mono text-brand"><AnimatedValue value={length} /> bits</span>
+          <label htmlFor="secret-length" className="flex items-baseline justify-between text-sm font-medium">
+            Secret length
+            <span className="font-mono text-brand">
+              <span className="figure-value"><AnimatedValue value={length} /></span> bits
+            </span>
           </label>
           <input id="secret-length" type="range" min={initialLength} max={exampleBits.length} step="1"
             value={length} aria-valuetext={`${length} bits`} aria-describedby="tile-legend"

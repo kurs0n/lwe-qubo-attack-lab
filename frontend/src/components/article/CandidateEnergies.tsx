@@ -1,25 +1,20 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
 import { SPRINGS } from '../../design/motion'
+import { CandidateVector } from '../ui/CandidateVector'
+import { EnergyValue } from '../ui/EnergyValue'
 import { FigureButton } from '../ui/FigureButton'
 import { FigureFrame } from '../ui/FigureFrame'
 import { MathExpr } from '../ui/MathExpr'
-import { AnimatedValue } from '../ui/AnimatedValue'
-import { openingGuess, scoreGuess } from './observation-example'
+import { exampleCandidates, exampleEnergyRange, openingGuess, scoreGuess } from './observation-example'
 
-const candidates = Array.from({ length: 16 }, (_, index) => {
-  const binary = index.toString(2).padStart(4, '0')
-  const bits = Array.from(binary, Number)
-  return { binary, bits, energy: scoreGuess(bits).energy }
-})
-const byEnergy = [...candidates].sort((a, b) => a.energy - b.energy)
-const minimum = byEnergy[0].energy
-const maximum = byEnergy[byEnergy.length - 1].energy
+const byEnergy = [...exampleCandidates].sort((a, b) => a.energy - b.energy)
 
 export function CandidateEnergies() {
   const [guess, setGuess] = useState(openingGuess)
   const [order, setOrder] = useState<'Binary' | 'Search'>('Binary')
   const [highlight, setHighlight] = useState(false)
+  const selectedBits = guess.join('')
   const { differences, energy } = scoreGuess(guess)
   const terms = differences.map(v => v < 0 ? `(${v})^2` : `${v}^2`)
 
@@ -33,9 +28,9 @@ export function CandidateEnergies() {
         }} />
       }>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Candidate energies">
-          {(order === 'Binary' ? candidates : byEnergy).map(({ binary, bits, energy: value }) => {
-            const selected = binary === guess.join('')
-            const marked = highlight && value === minimum
+          {(order === 'Binary' ? exampleCandidates : byEnergy).map(({ binary, bits, energy: value }) => {
+            const selected = binary === selectedBits
+            const marked = highlight && value === exampleEnergyRange.min
             return (
               <motion.button type="button" key={binary} layout="position" layoutDependency={order}
                 transition={{ layout: SPRINGS.smooth }} aria-pressed={selected} onClick={() => setGuess(bits)}
@@ -48,7 +43,7 @@ export function CandidateEnergies() {
                 </span>
                 <span className="my-1 block font-mono text-xl font-semibold">{value}</span>
                 <span className="block overflow-hidden rounded-full bg-subtle" aria-hidden="true">
-                  <span className="energy-bar" style={{ width: `${100 * value / maximum}%` }} />
+                  <span className="energy-bar" style={{ width: `${100 * value / exampleEnergyRange.max}%` }} />
                 </span>
               </motion.button>
             )
@@ -68,10 +63,10 @@ export function CandidateEnergies() {
           </div>
         </div>
         <div className="flex flex-wrap items-baseline justify-between gap-3 border-t border-border-subtle pt-4" role="status">
-          <MathExpr tex={`\\candidate = [${guess.join('\\;')}]`} />
+          <CandidateVector bits={selectedBits} />
           <div className="flex flex-wrap items-baseline gap-2">
             <MathExpr tex={`E(\\candidate) = ${terms.join(' + ')} =`} />
-            <strong className="font-mono text-2xl text-brand"><AnimatedValue value={energy} /></strong>
+            <EnergyValue value={energy} range={exampleEnergyRange} />
           </div>
         </div>
         <label className="mt-4 ml-auto flex w-fit cursor-pointer items-center gap-2 text-sm text-ink-secondary">

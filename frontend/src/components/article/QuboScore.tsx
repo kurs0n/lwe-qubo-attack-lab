@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { lweToQUBO } from '@lwe-qubo/core/qubo'
-import { AnimatedValue } from '../ui/AnimatedValue'
 import { BitSwitch } from '../ui/BitSwitch'
+import { EnergyValue } from '../ui/EnergyValue'
 import { FigureButton } from '../ui/FigureButton'
 import { FigureFrame } from '../ui/FigureFrame'
-import { observations, openingGuess, weights } from './observation-example'
+import { MathExpr } from '../ui/MathExpr'
+import { exampleEnergyRange, observations, openingGuess, weights } from './observation-example'
 
 const qubo = lweToQUBO(weights, observations)
 const cells = qubo.matrix.map((row, i) => row.map((value, j) => ({
@@ -25,36 +26,40 @@ export function QuboScore() {
       <FigureFrame title="Score a guess with QUBO" toolbar={
         <FigureButton icon="reset" label="Retry with the opening guess" onClick={() => setGuess(openingGuess)} />
       }>
-        <table className="qubo-table operand-secret" aria-label="QUBO coefficients by bit">
-          <thead>
-            <tr>
-              <td />
-              {guess.map((bit, col) => (
-                <th key={col} scope="col">
-                  <div className="grid justify-items-center gap-2">
-                    <BitSwitch bit={bit} label={`Candidate bit ${col + 1}`}
-                      onToggle={() => setGuess(bits => bits.map((value, i) => i === col ? 1 - value : value))} />
-                    Bit {col + 1}
-                  </div>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {cells.map((row, i) => (
-              <tr key={i}>
-                <th scope="row">Bit {i + 1}</th>
-                {row.map(cell => (
-                  <td key={cell.col} data-active={active[i][cell.col]} data-lower={cell.col < i}
-                    data-sign={cell.value < 0 ? 'negative' : 'positive'}>
-                    {cell.signed}
-                    {cell.col >= i && <span className="sr-only">{active[i][cell.col] ? ', included' : ', inactive'}</span>}
-                  </td>
-                ))}
-              </tr>
+        <div className="qubo-equation">
+          <div className="qubo-bits operand-secret" role="group" aria-label="Candidate bits">
+            {guess.map((bit, col) => (
+              <div key={col} className="grid justify-items-center gap-2">
+                <BitSwitch bit={bit} label={`Candidate bit ${col + 1}`}
+                  onToggle={() => setGuess(bits => bits.map((value, i) => i === col ? 1 - value : value))} />
+                <span aria-hidden="true"><MathExpr tex={`\\candidate_{${col + 1}}`} className="text-brand" /></span>
+              </div>
             ))}
-          </tbody>
-        </table>
+          </div>
+          <div className="qubo-row-labels" aria-hidden="true">
+            {cells.map((_, row) => (
+              <MathExpr key={row} tex={`\\candidate_{${row + 1}}`} className="text-brand" />
+            ))}
+          </div>
+          <div className="operand-brackets qubo-matrix">
+            <table className="qubo-table" aria-label="QUBO coefficients by candidate bit. Rows and columns are numbered 1 to 4.">
+              <tbody>
+                {cells.map((row, i) => (
+                  <tr key={i}>
+                    {row.map(cell => (
+                      <td key={cell.col} data-active={active[i][cell.col]} data-lower={cell.col < i}
+                        data-sign={cell.value < 0 ? 'negative' : 'positive'}>
+                        {cell.signed.replace(/^\+/, '')}
+                        {cell.col >= i && <span className="sr-only">{active[i][cell.col] ? ', included' : ', inactive'}</span>}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <MathExpr tex="Q" className="qubo-equation-label operand-label" />
+        </div>
         <div className="qubo-sum flex flex-wrap items-end justify-center gap-x-2 gap-y-3 border-t border-border-subtle pt-4 font-mono" role="status" aria-atomic="true">
           <span className="grid justify-items-center"><small>Offset</small>{qubo.offset}</span>
           {orderedTerms.map(cell => (
@@ -66,7 +71,7 @@ export function QuboScore() {
           <span>=</span>
           <span className="grid justify-items-center">
             <small>Energy</small>
-            <strong className="text-xl leading-6 text-brand"><AnimatedValue value={energy} /></strong>
+            <EnergyValue value={energy} range={exampleEnergyRange} />
           </span>
         </div>
       </FigureFrame>

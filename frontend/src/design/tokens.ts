@@ -1,4 +1,15 @@
+import type { CSSProperties } from 'react'
 import type { Layout } from 'plotly.js-dist-min'
+
+export interface EnergyRange {
+  min: number
+  max: number
+}
+
+export function energyColorStyle(value: number, { min, max }: EnergyRange): CSSProperties & { '--energy-level': string } {
+  const fraction = max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 0
+  return { '--energy-level': `${fraction * 100}%` }
+}
 
 export interface ColorSwatchSpec {
   name: string

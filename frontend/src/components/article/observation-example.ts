@@ -20,3 +20,11 @@ export function scoreGuess(guess: readonly number[]) {
   const energy = squares.reduce((sum, square) => sum + square, 0)
   return { predicted, differences, squares, energy }
 }
+
+export const exampleCandidates = Array.from({ length: 2 ** openingGuess.length }, (_, index) => {
+  const binary = index.toString(2).padStart(openingGuess.length, '0')
+  const bits = Array.from(binary, Number)
+  return { binary, bits, energy: scoreGuess(bits).energy }
+})
+const energies = exampleCandidates.map(({ energy }) => energy)
+export const exampleEnergyRange = { min: Math.min(...energies), max: Math.max(...energies) }

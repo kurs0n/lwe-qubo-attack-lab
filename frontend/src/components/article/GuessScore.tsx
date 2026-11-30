@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { FigureButton } from '../ui/FigureButton'
 import { AnimatedValue } from '../ui/AnimatedValue'
 import { BitSwitch } from '../ui/BitSwitch'
+import { EnergyValue } from '../ui/EnergyValue'
 import { FigureFrame } from '../ui/FigureFrame'
 import { MathExpr } from '../ui/MathExpr'
-import { fixedNoise, observations, openingGuess, scoreGuess, weightedSums } from './observation-example'
+import { exampleEnergyRange, fixedNoise, observations, openingGuess, scoreGuess, weightedSums } from './observation-example'
 
 // All weights are positive, so each prediction ranges from zero to its full row sum.
 const maxDifference = Math.max(...weightedSums([1, 1, 1, 1]).map((sum, i) =>
@@ -68,7 +69,7 @@ export function GuessScore() {
           </tbody>
         </table>
         <div className="flex items-baseline justify-end gap-3 border-t border-border-subtle pt-4" role="status">
-          <strong className="min-w-[3ch] text-right font-mono text-3xl text-brand"><AnimatedValue value={energy} /></strong>
+          <EnergyValue value={energy} range={exampleEnergyRange} className="min-w-[3ch] text-right" />
         </div>
       </FigureFrame>
     </div>

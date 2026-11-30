@@ -235,7 +235,7 @@
   color: var(--noise-accent);
 }
 
-.observation-equation, .guess-noise {
+.observation-equation, .guess-noise, .qubo-equation {
   font: 500 clamp(1rem, 2.3vw, 1.35rem)/1 var(--font-mono);
   font-variant-numeric: tabular-nums;
   --entry-height: clamp(1.65rem, 3vw, 2.15rem);
@@ -306,6 +306,8 @@
   color: var(--ink-secondary);
 }
 
+:root { --figure-button-size: 2.25rem; }
+
 .secret-bit, .figure-button {
   border: 1px solid var(--border-strong);
   border-radius: 0.45rem;
@@ -331,9 +333,11 @@
 .secret-bit[aria-pressed="true"] .bit-reel { transform: translateY(-1em); }
 .bit-window { overflow: hidden; height: 1em; }
 .bit-reel, .bit-reel > span { display: block; line-height: 1; }
+.figure-button, .guess-controls .secret-bit, .qubo-bits .secret-bit {
+  width: var(--figure-button-size);
+  height: var(--figure-button-size);
+}
 .figure-button {
-  width: 2.25rem;
-  height: 2.25rem;
   display: grid;
   place-items: center;
 }
@@ -349,6 +353,15 @@
   outline-offset: 1px;
 }
 
+.figure-value {
+  font: 600 1.25rem/1.5rem var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.energy-value, .exhaustive-tile {
+  --energy-color: color-mix(in oklab, var(--qubo-negative), var(--qubo-positive) var(--energy-level));
+}
+.energy-value { color: var(--energy-color); }
+
 .value-window {
   display: inline-block;
   overflow: hidden;
@@ -358,6 +371,7 @@
 .outgoing-value { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
+  .energy-value { transition: color 160ms ease; }
   .bit-reel { transition: transform var(--digit-roll); }
   .changing-value[data-roll] { animation: value-roll var(--digit-roll); }
   .changing-value[data-roll="up"] { --roll-start: 100%; }
@@ -377,6 +391,7 @@
 }
 
 .guess-controls {
+  --entry-height: var(--figure-button-size);
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -433,29 +448,63 @@
 .difference-track .negative { right: 50%; background: var(--qubo-negative); }
 .difference-track .positive { left: 50%; background: var(--qubo-positive); }
 
+.qubo-equation {
+  --row-label-width: 1.4rem;
+  --axis-gap: 0.85rem;
+  --matrix-inline-padding: 0.35rem;
+  --cell-gap: 7px;
+  /* The four columns have five gaps, including the two outer edges. */
+  --cell-size: calc((100cqw - var(--row-label-width) - var(--axis-gap) - 2 * var(--matrix-inline-padding) - 5 * var(--cell-gap)) / 4);
+  container-type: inline-size;
+  display: grid;
+  grid-template-areas: ". bits" "rows matrix" ". label";
+  grid-template-columns: var(--row-label-width) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem var(--axis-gap);
+  width: min(100%, 19.75rem);
+  margin: 0 auto 1.25rem;
+}
+.qubo-bits {
+  grid-area: bits;
+  display: grid;
+  grid-template-columns: repeat(4, var(--cell-size));
+  gap: var(--cell-gap);
+  padding-inline: calc(var(--matrix-inline-padding) + var(--cell-gap));
+}
+.qubo-bits .secret-bit {
+  max-width: var(--cell-size);
+  max-height: var(--cell-size);
+}
+.qubo-equation-label {
+  grid-area: label;
+  justify-self: center;
+}
+.qubo-matrix {
+  grid-area: matrix;
+  grid-auto-rows: auto;
+  padding-inline: var(--matrix-inline-padding);
+}
+.qubo-row-labels {
+  grid-area: rows;
+  display: grid;
+  grid-auto-rows: var(--cell-size);
+  align-items: center;
+  justify-items: center;
+  row-gap: var(--cell-gap);
+}
 .qubo-table {
-  width: 100%;
-  max-width: 27rem;
+  width: calc(4 * var(--cell-size) + 5 * var(--cell-gap));
   table-layout: fixed;
   border-collapse: separate;
-  border-spacing: 0.25rem;
-  margin: 0 auto 1.25rem;
-  text-align: center;
-  font-family: var(--font-mono);
+  border-spacing: var(--cell-gap);
+  font-size: min(1em, calc(var(--cell-size) / 2.65));
 }
-.qubo-table th, .qubo-sum small {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--ink-secondary);
-}
-.qubo-table tbody td {
-  height: 2.65rem;
+.qubo-table td {
+  height: var(--cell-size);
   border: 1px solid var(--border-subtle);
-  border-radius: 0.4rem;
-  color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
+  border-radius: 0.3rem;
 }
-.qubo-table td[data-lower="true"] { border-color: transparent; }
+.qubo-table td[data-lower="true"] { color: var(--ink-muted); }
 .qubo-table td[data-active="true"] { font-weight: 700; }
 .qubo-table td[data-active="true"][data-sign="negative"] {
   background: var(--qubo-negative-soft);
@@ -466,6 +515,11 @@
   background: var(--qubo-positive-soft);
   border-color: var(--qubo-positive-border);
   color: var(--qubo-positive);
+}
+.qubo-sum small {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
 }
 .qubo-sum [data-sign="negative"] { color: var(--qubo-negative); }
 .qubo-sum [data-sign="positive"] { color: var(--qubo-positive); }
@@ -609,6 +663,48 @@ input[type="range"].lab-slider::-moz-range-thumb {
   height: 0.3rem;
   border-radius: inherit;
   background: var(--accent-brand);
+}
+
+.exhaustive-landscape {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(0.375rem, 1.5vw, 0.75rem);
+  max-width: 34.5rem;
+  margin-inline: auto;
+}
+.exhaustive-slider {
+  min-height: 0;
+  writing-mode: vertical-lr;
+  direction: ltr;
+}
+.exhaustive-grid {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: clamp(0.1875rem, 0.9vw, 0.45rem);
+}
+.exhaustive-tile {
+  --energy-strength: 20%;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 0.35rem;
+  background-color: color-mix(in oklab, var(--energy-color) var(--energy-strength), var(--bg-surface));
+  color: var(--ink-primary);
+  font: 600 clamp(0.75rem, 4cqi, 1.25rem)/1 var(--font-mono);
+}
+.exhaustive-tile[data-visited="true"] { --energy-strength: 58%; }
+.exhaustive-tile[data-current="true"] {
+  outline: 2px solid var(--accent-brand);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .exhaustive-tile { transition: background-color 160ms ease; }
+}
+@media (forced-colors: active) {
+  .exhaustive-tile { border: 1px solid CanvasText; }
+  .exhaustive-tile[data-visited="false"] { border-style: dotted; }
+  .exhaustive-tile[data-current="true"] { outline-color: Highlight; }
 }
 
 .order-pill { width: calc(50% - 0.25rem); }

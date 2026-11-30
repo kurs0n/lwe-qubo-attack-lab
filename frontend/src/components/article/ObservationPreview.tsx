@@ -84,8 +84,8 @@ export function ObservationPreview() {
           </div>
         </div>
         <div className="mt-6 border-t border-border-subtle pt-4">
-          <label htmlFor="noise-amplitude" className="flex justify-between text-sm font-medium">
-            Noise amplitude <span className="observation-noise font-mono"><AnimatedValue value={amplitude} /></span>
+          <label htmlFor="noise-amplitude" className="flex items-baseline justify-between text-sm font-medium">
+            Noise amplitude <span className="figure-value observation-noise"><AnimatedValue value={amplitude} /></span>
           </label>
           <input id="noise-amplitude" type="range" min="0" max="4" step="1" value={amplitude}
             onChange={event => setAmplitude(event.currentTarget.valueAsNumber)}
