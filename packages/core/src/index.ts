@@ -28,8 +28,10 @@ export type {
   SimulatedAnnealingParameters,
   SimulatedAnnealingResult,
 } from "./solvers/simulated-annealing";
-export { TabuSearchSolver } from "./solvers/tabu-search";
+export { TabuSearchSolver, tabuMoves } from "./solvers/tabu-search";
 export type {
+  TabuMove,
+  TabuMovesOptions,
   TabuSample,
   TabuSearchOptions,
   TabuSearchParameters,

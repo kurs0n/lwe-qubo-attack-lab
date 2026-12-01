@@ -780,6 +780,35 @@ input[type="range"].lab-slider::-moz-range-thumb {
 .swatch-ring { border: 2px solid var(--ink-primary); background: var(--bg-surface); }
 .swatch-line { width: 0.9rem; height: 0.18rem; border-radius: 1px; }
 .swatch-dashed { background: repeating-linear-gradient(90deg, currentColor 0 0.25rem, transparent 0.25rem 0.4rem); }
+.tabu-timeline {
+  display: grid;
+  grid-template-columns: auto repeat(var(--moves), minmax(0, 1fr));
+  gap: 2px;
+  align-items: center;
+}
+.tabu-timeline > span:not(.tabu-timeline-label) {
+  height: 0.75rem;
+  border-radius: 2px;
+  background: var(--bg-subtle);
+}
+.tabu-timeline-label {
+  padding-right: 0.4rem;
+  font: 500 0.625rem/1 var(--font-mono);
+  color: var(--ink-muted);
+  text-align: right;
+}
+.tabu-timeline > [data-tabu="true"] {
+  background: repeating-linear-gradient(135deg,
+    color-mix(in oklab, var(--ink-primary) 35%, var(--bg-surface)) 0 2px, var(--bg-subtle) 2px 4px);
+}
+.tabu-timeline > [data-flipped="true"] { background: var(--accent-brand); }
+.tabu-timeline > [data-aspiration="true"] { outline: 2px solid var(--optimal-accent); outline-offset: -2px; }
+.tabu-timeline > [data-current="true"] { box-shadow: 0 0 0 1px var(--accent-brand); }
+.tabu-timeline > [data-future="true"] { background: var(--bg-subtle); outline: none; opacity: 0.5; }
+@media (forced-colors: active) {
+  .tabu-timeline > [data-flipped="true"] { background: Highlight; }
+  .tabu-timeline > [data-tabu="true"] { border: 1px dotted CanvasText; }
+}
 .candidate-bit { border-radius: 0.2rem; }
 .candidate-bit[data-highlight="true"] { background: var(--accent-brand); color: var(--bg-surface); }
 @media (forced-colors: active) {

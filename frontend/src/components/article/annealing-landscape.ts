@@ -1,4 +1,6 @@
-import { annealingMoves, generateLWEInstance, lweToQUBO, SeededRandom, type AnnealingMove } from '@lwe-qubo/core'
+import {
+  annealingMoves, generateLWEInstance, lweToQUBO, SeededRandom, tabuMoves, type AnnealingMove, type TabuMove,
+} from '@lwe-qubo/core'
 
 export const BIT_LENGTHS = [2, 4, 6, 8] as const
 export const DEFAULT_BITS = 6
@@ -192,4 +194,43 @@ export function annealingRun(board: Board, seed: number) {
     return { ...move, previousState, bestState, pathLength: segments.length, proposal, jump }
   })
   return { steps, segments }
+}
+
+/** Start whose run climbs out of a local minimum and uses aspiration on the default board. */
+export const DEFAULT_TABU_SEED = 8
+const TABU_MOVES_PER_BIT = 5
+
+export interface TabuFlip extends PathSegment {
+  tabu: boolean
+}
+
+export interface TabuStep extends TabuMove {
+  bestState: readonly number[]
+  /** Moves drawn as the path up to and including this step. */
+  pathLength: number
+  /** Every single-bit flip considered at this step, indexed by bit. */
+  flips: TabuFlip[]
+}
+
+/** Tabu search with a tenure of half the bits, so a flipped bit stays locked long enough to see. */
+export function tabuRun(board: Board, seed: number) {
+  const { n, qubo, cellOf, movePoints } = board
+  const tenure = Math.max(1, n / 2)
+  const moves = [...tabuMoves(qubo, { seed, tenure, numIterations: n * TABU_MOVES_PER_BIT })]
+  const segments: PathSegment[] = []
+  let bestState = moves[0].state
+  const steps = moves.map((move, index): TabuStep => {
+    if (move.energy < qubo.energy(bestState)) bestState = move.state
+    if (move.variable === null || move.candidates === null) return { ...move, bestState, pathLength: 0, flips: [] }
+    const previousState = moves[index - 1].state
+    const from = cellOf(previousState)
+    const flips = move.candidates.map((deltaE, bit) => ({
+      points: movePoints(from, cellOf(previousState.map((value, i) => (i === bit ? 1 - value : value)))),
+      uphill: deltaE > 0,
+      tabu: move.tabu.includes(bit),
+    }))
+    segments.push(flips[move.variable])
+    return { ...move, bestState, pathLength: segments.length, flips }
+  })
+  return { steps, segments, tenure }
 }

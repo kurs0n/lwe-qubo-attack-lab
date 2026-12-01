@@ -8,6 +8,7 @@ import {
   hammingDistance,
   now,
   TraceCollector,
+  validateBinaryVector,
   validatePositiveInteger,
   validateTrueSecret,
   type TraceEvent,
@@ -37,6 +38,37 @@ export interface TabuSearchOptions
     TabuSearchParameters {
   /** Independent restarts from random states (default 1). */
   readonly numReads?: number;
+}
+
+export interface TabuMovesOptions extends TabuSearchParameters {
+  /** Run seed. With the same seed, moves match the solver's first read exactly. */
+  readonly seed: number;
+  /** Starting state; defaults to the same random state the solver would use. */
+  readonly initialState?: readonly number[];
+}
+
+/**
+ * One tabu-search move, as seen by a learner stepping through a read.
+ * `move = 0` is the starting state before any move (move fields are null).
+ */
+export interface TabuMove {
+  readonly move: number;
+  /** Bit flipped by this move. */
+  readonly variable: number | null;
+  /** Energy change of the chosen flip. */
+  readonly deltaE: number | null;
+  /** Energy change of flipping each bit, evaluated before the move. */
+  readonly candidates: readonly number[] | null;
+  /** Bits that were forbidden when this move was chosen. */
+  readonly tabu: readonly number[];
+  /** Whether a forbidden flip was taken because it reached a new best energy. */
+  readonly aspiration: boolean;
+  /** State after the move. */
+  readonly state: readonly number[];
+  /** QUBO energy (including offset) after the move. */
+  readonly energy: number;
+  /** Lowest energy seen so far. */
+  readonly bestEnergy: number;
 }
 
 /** Outcome of one independent read. */
@@ -72,6 +104,170 @@ function randomState(random: SeededRandom, size: number): number[] {
 function readRandom(seed: number, read: number): SeededRandom {
   const mixed = (seed + Math.imul(read, 0x9e37_79b9)) >>> 0;
   return new SeededRandom(new SeededRandom(mixed).nextUint32());
+}
+
+/** One move, with a *live* reference to the mutable state (internal). */
+interface RawTabuMove {
+  readonly move: number;
+  readonly variable: number;
+  readonly deltaE: number;
+  readonly candidates: readonly number[];
+  readonly tabu: readonly number[];
+  readonly aspiration: boolean;
+  /** Bits forbidden for the next move. */
+  readonly nextTabu: readonly number[];
+  readonly state: readonly number[];
+  readonly energy: number;
+  readonly bestEnergy: number;
+}
+
+/**
+ * Searches one read. Every move evaluates all single-bit flips and applies the
+ * best non-tabu one; the flipped bit is then forbidden for `tenure` moves.
+ * A forbidden flip is still taken when it would beat `bestEnergy`, the lowest
+ * energy seen so far (aspiration).
+ *
+ * `field[i] = Σ_{j≠i} W_ij · x_j` is kept up to date after every flip, so
+ * computing `ΔE_i = (1 − 2x_i) · (Q_ii + field[i])` is O(1).
+ */
+function* runRead(
+  qubo: QUBO,
+  tenure: number,
+  numIterations: number,
+  initial: readonly number[],
+  initialBest: number,
+): Generator<RawTabuMove, void, undefined> {
+  const n = qubo.size;
+  const { diagonal, coupling } = flipCoefficients(qubo);
+  const state = [...initial];
+  const field = Array.from({ length: n }, (_, i) =>
+    state.reduce((sum, bit, j) => sum + (coupling[i]?.[j] ?? 0) * bit, 0),
+  );
+  let energy = qubo.energy(initial);
+  let bestEnergy = Math.min(initialBest, energy);
+
+  // tabuExpiry[v] = last move at which variable v is still forbidden.
+  const tabuExpiry = new Array<number>(n).fill(0);
+
+  for (let move = 1; move <= numIterations; move += 1) {
+    const candidates = state.map(
+      (bit, v) => (1 - 2 * bit) * ((diagonal[v] ?? 0) + (field[v] ?? 0)),
+    );
+    const tabu = candidates.flatMap((_, v) => ((tabuExpiry[v] ?? 0) >= move ? [v] : []));
+
+    // Best admissible flip, and the best tabu flip that would beat the best energy.
+    let bestVar = -1;
+    let bestTabuVar = -1;
+    candidates.forEach((deltaE, v) => {
+      if (!tabu.includes(v)) {
+        if (bestVar === -1 || deltaE < candidates[bestVar]!) {
+          bestVar = v;
+        }
+      } else if (
+        energy + deltaE < bestEnergy &&
+        (bestTabuVar === -1 || deltaE < candidates[bestTabuVar]!)
+      ) {
+        bestTabuVar = v;
+      }
+    });
+
+    const aspiration = bestTabuVar !== -1;
+    let variable = aspiration ? bestTabuVar : bestVar;
+    if (variable === -1) {
+      // Entire neighbourhood is tabu and no aspiration — pick the
+      // least-harmful tabu move to avoid stalling.
+      candidates.forEach((deltaE, v) => {
+        if (variable === -1 || deltaE < candidates[variable]!) {
+          variable = v;
+        }
+      });
+      if (variable === -1) {
+        return; // Degenerate QUBO with no variables.
+      }
+    }
+
+    const deltaE = candidates[variable]!;
+    const direction = 1 - 2 * (state[variable] ?? 0);
+    state[variable] = 1 - (state[variable] ?? 0);
+    energy += deltaE;
+    for (let j = 0; j < n; j += 1) {
+      field[j] = (field[j] ?? 0) + (coupling[j]?.[variable] ?? 0) * direction;
+    }
+    tabuExpiry[variable] = move + tenure;
+    bestEnergy = Math.min(bestEnergy, energy);
+
+    yield {
+      move,
+      variable,
+      deltaE,
+      candidates,
+      tabu,
+      aspiration,
+      nextTabu: tabuExpiry.flatMap((expiry, v) => (expiry > move ? [v] : [])),
+      state,
+      energy,
+      bestEnergy,
+    };
+  }
+}
+
+/**
+ * Lazily replays every move of the first tabu-search read.
+ *
+ * Intended for step-by-step explanations on small instances: each yielded
+ * {@link TabuMove} carries the energy change of every candidate flip, the
+ * bits that were tabu, whether aspiration overrode them, and the resulting
+ * state. The first value (`move = 0`) is the starting state. With the same
+ * `seed` and parameters, the moves are identical to the first read of
+ * {@link TabuSearchSolver.solve}.
+ *
+ * Parameters are validated eagerly, before the first `next()` call.
+ */
+export function tabuMoves(
+  qubo: QUBO,
+  options: TabuMovesOptions,
+): Generator<TabuMove, void, undefined> {
+  const numIterations = options.numIterations ?? 1000;
+  validatePositiveInteger(numIterations, "numIterations");
+  if (options.tenure !== undefined) {
+    validatePositiveInteger(options.tenure, "tenure");
+  }
+  const tenure = resolveTabuTenure(qubo.size, options.tenure);
+  const random = readRandom(resolveSeed(options.seed), 0);
+  const initial =
+    options.initialState === undefined
+      ? randomState(random, qubo.size)
+      : [...validateBinaryVector(options.initialState, qubo.size, "initialState")];
+
+  function* generate(): Generator<TabuMove, void, undefined> {
+    const initialEnergy = qubo.energy(initial);
+    yield Object.freeze({
+      move: 0,
+      variable: null,
+      deltaE: null,
+      candidates: null,
+      tabu: Object.freeze([]),
+      aspiration: false,
+      state: Object.freeze([...initial]),
+      energy: initialEnergy,
+      bestEnergy: initialEnergy,
+    });
+    for (const raw of runRead(qubo, tenure, numIterations, initial, initialEnergy)) {
+      yield Object.freeze({
+        move: raw.move,
+        variable: raw.variable,
+        deltaE: raw.deltaE,
+        candidates: Object.freeze(raw.candidates),
+        tabu: Object.freeze(raw.tabu),
+        aspiration: raw.aspiration,
+        state: Object.freeze([...raw.state]),
+        energy: raw.energy,
+        bestEnergy: raw.bestEnergy,
+      });
+    }
+  }
+
+  return generate();
 }
 
 /**
@@ -123,42 +319,29 @@ export class TabuSearchSolver {
     let globalBest = Number.POSITIVE_INFINITY;
     let completed = 0;
     const samples: TabuSample[] = [];
-    const { diagonal, coupling } = flipCoefficients(qubo);
 
     for (let read = 0; read < numReads; read += 1) {
       checkCancellation(context);
       const random = readRandom(seed, read);
-      const state = randomState(random, qubo.size);
-      let energy = qubo.energy(state);
-
-      // field[i] = Σ_{j} coupling[i][j] * state[j].
-      // Kept up to date after every accepted flip so ΔE is O(1).
-      const field = Array.from({ length: qubo.size }, (_, i) =>
-        state.reduce(
-          (sum, bit, j) => sum + (coupling[i]?.[j] ?? 0) * bit,
-          0,
-        ),
-      );
-
-      let bestSeenState: readonly number[] = [...state];
-      let bestSeenEnergy = energy;
+      const initial = randomState(random, qubo.size);
+      const initialEnergy = qubo.energy(initial);
+      let state: readonly number[] = initial;
+      let bestSeenState: readonly number[] = [...initial];
+      let bestSeenEnergy = initialEnergy;
 
       // iterBase makes iteration numbers globally unique across reads.
       const iterBase = read * (numIterations + 1);
 
-      // tabuExpiry[v] = absolute iteration after which variable v is free again.
-      const tabuExpiry = new Array<number>(qubo.size).fill(0);
-
-      if (energy < globalBest) {
-        globalBest = energy;
+      if (initialEnergy < globalBest) {
+        globalBest = initialEnergy;
       }
 
       // Record the initial state of this read.
       trace.record(
         {
           iter: iterBase,
-          state: [...state],
-          energy,
+          state: [...initial],
+          energy: initialEnergy,
           bestEnergy: globalBest,
           flipped: null,
           deltaE: null,
@@ -170,99 +353,17 @@ export class TabuSearchSolver {
         read === 0 ? "initial" : "read-start",
       );
 
-      for (let iter = 1; iter <= numIterations; iter += 1) {
-        const absIter = iterBase + iter;
-
-        // Scan all single-bit flips and pick the best admissible one.
-        let bestDeltaE = Number.POSITIVE_INFINITY;
-        let bestVar = -1;
-
-        // Also track the best tabu move in case aspiration applies.
-        let bestTabuDeltaE = Number.POSITIVE_INFINITY;
-        let bestTabuVar = -1;
-
-        for (let v = 0; v < qubo.size; v += 1) {
-          const bit = state[v] ?? 0;
-          const direction = 1 - 2 * bit; // +1 for 0→1, −1 for 1→0
-          const deltaE =
-            direction * ((diagonal[v] ?? 0) + (field[v] ?? 0));
-          const isTabu = (tabuExpiry[v] ?? 0) >= absIter;
-
-          if (!isTabu) {
-            if (deltaE < bestDeltaE) {
-              bestDeltaE = deltaE;
-              bestVar = v;
-            }
-          } else {
-            // Aspiration: override tabu if this move would beat global best.
-            if (energy + deltaE < globalBest && deltaE < bestTabuDeltaE) {
-              bestTabuDeltaE = deltaE;
-              bestTabuVar = v;
-            }
-          }
+      for (const move of runRead(qubo, tenure, numIterations, initial, globalBest)) {
+        state = move.state;
+        if (move.energy < bestSeenEnergy) {
+          bestSeenEnergy = move.energy;
+          bestSeenState = [...move.state];
         }
-
-        // Aspiration takes priority over the best non-tabu move when it
-        // improves the global optimum.
-        let chosenVar: number;
-        let chosenDeltaE: number;
-        if (
-          bestTabuVar !== -1 &&
-          energy + bestTabuDeltaE < globalBest
-        ) {
-          chosenVar = bestTabuVar;
-          chosenDeltaE = bestTabuDeltaE;
-        } else if (bestVar !== -1) {
-          chosenVar = bestVar;
-          chosenDeltaE = bestDeltaE;
-        } else {
-          // Entire neighbourhood is tabu and no aspiration — pick the
-          // globally least-harmful tabu move to avoid stalling.
-          for (let v = 0; v < qubo.size; v += 1) {
-            const bit = state[v] ?? 0;
-            const direction = 1 - 2 * bit;
-            const deltaE =
-              direction * ((diagonal[v] ?? 0) + (field[v] ?? 0));
-            if (deltaE < bestTabuDeltaE) {
-              bestTabuDeltaE = deltaE;
-              bestTabuVar = v;
-            }
-          }
-          if (bestTabuVar === -1) {
-            break; // Degenerate QUBO with no variables.
-          }
-          chosenVar = bestTabuVar;
-          chosenDeltaE = bestTabuDeltaE;
-        }
-
-        // Apply the chosen flip.
-        const chosenBit = state[chosenVar] ?? 0;
-        const chosenDirection = 1 - 2 * chosenBit;
-        state[chosenVar] = 1 - chosenBit;
-        energy += chosenDeltaE;
-
-        // Update the field vector in O(n).
-        for (let j = 0; j < qubo.size; j += 1) {
-          field[j] =
-            (field[j] ?? 0) +
-            (coupling[j]?.[chosenVar] ?? 0) * chosenDirection;
-        }
-
-        // Forbid the flipped variable for the next `tenure` moves.
-        tabuExpiry[chosenVar] = absIter + tenure;
-
-        // Update best-seen and global best.
-        if (energy < bestSeenEnergy) {
-          bestSeenEnergy = energy;
-          bestSeenState = [...state];
-        }
-        const improved = energy < globalBest;
-        if (improved) {
-          globalBest = energy;
-        }
+        const improved = move.energy < globalBest;
+        globalBest = move.bestEnergy;
 
         completed += 1;
-        const isLast = iter === numIterations;
+        const isLast = move.move === numIterations;
         const event: TraceEvent | undefined = isLast
           ? read === numReads - 1
             ? "final"
@@ -271,22 +372,17 @@ export class TabuSearchSolver {
             ? "best"
             : undefined;
 
-        // Snapshot the active tabu list (variables still forbidden).
-        const activeTabu = tabuExpiry
-          .map((exp, v) => (exp > absIter ? v : -1))
-          .filter((v) => v >= 0);
-
         trace.record(
           {
-            iter: absIter,
-            state: [...state],
-            energy,
+            iter: iterBase + move.move,
+            state: [...move.state],
+            energy: move.energy,
             bestEnergy: globalBest,
-            flipped: chosenVar,
-            deltaE: chosenDeltaE,
+            flipped: move.variable,
+            deltaE: move.deltaE,
             temperature: null,
             accepted: true,
-            tabu: activeTabu,
+            tabu: move.nextTabu,
             read,
           },
           event,

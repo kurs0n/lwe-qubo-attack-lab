@@ -6,6 +6,7 @@ import { GuessScore } from './components/article/GuessScore'
 import { QuboScore } from './components/article/QuboScore'
 import { ExhaustiveSearch } from './components/article/ExhaustiveSearch'
 import { AnnealingLandscape } from './components/article/AnnealingLandscape'
+import { TabuLandscape } from './components/article/TabuLandscape'
 import { ArticleLayout } from './components/layout/ArticleLayout'
 import { ArticleParagraph } from './components/ui/ArticleParagraph'
 
@@ -36,6 +37,7 @@ export function App() {
         <QuboScore />
         <ExhaustiveSearch />
         <AnnealingLandscape />
+        <TabuLandscape />
       </ArticleLayout>
     </MotionConfig>
   )

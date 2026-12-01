@@ -6,6 +6,7 @@ import {
   QUBO,
   SolverCancelledError,
   TabuSearchSolver,
+  tabuMoves,
   type QUBORepresentation,
   type TabuSearchResult,
 } from "../src/index";
@@ -24,6 +25,68 @@ function withoutTiming(result: TabuSearchResult) {
   const { executionTimeMs: _ignored, ...rest } = result;
   return rest;
 }
+
+describe("tabuMoves (step-by-step generator)", () => {
+  it.each(["upper_triangular", "symmetric"] as const)(
+    "reports exact candidate energies and picks the best allowed flip (%s)",
+    (representation) => {
+      const { qubo } = lweQUBO(6, 11, representation, 1);
+      const tenure = 3;
+      const moves = [...tabuMoves(qubo, { seed: 4, numIterations: 60, tenure })];
+      expect(moves).toHaveLength(61);
+      expect(moves[0]!.variable).toBeNull();
+      expect(moves[0]!.candidates).toBeNull();
+
+      for (let index = 1; index < moves.length; index += 1) {
+        const before = moves[index - 1]!;
+        const move = moves[index]!;
+        const variable = move.variable!;
+        const candidates = move.candidates!;
+
+        candidates.forEach((deltaE, bit) => {
+          const flipped = [...before.state];
+          flipped[bit] = 1 - flipped[bit]!;
+          expect(deltaE).toBeCloseTo(qubo.energy(flipped) - qubo.energy(before.state), 8);
+        });
+        const recent = moves.slice(Math.max(1, index - tenure), index).map((m) => m.variable);
+        expect([...move.tabu].sort()).toEqual([...new Set(recent)].sort());
+
+        const allowed = candidates.filter((_, bit) => !move.tabu.includes(bit));
+        if (move.aspiration) {
+          expect(move.tabu).toContain(variable);
+          expect(before.energy + move.deltaE!).toBeLessThan(before.bestEnergy);
+        } else {
+          expect(move.tabu).not.toContain(variable);
+          expect(move.deltaE).toBe(Math.min(...allowed));
+        }
+        expect(move.deltaE).toBe(candidates[variable]);
+        expect(move.state).toEqual(before.state.map((bit, i) => (i === variable ? 1 - bit : bit)));
+        expect(move.energy).toBeCloseTo(qubo.energy(move.state), 8);
+        expect(move.bestEnergy).toBe(Math.min(before.bestEnergy, move.energy));
+      }
+    },
+  );
+
+  it("replays the solver's first read", async () => {
+    const { qubo } = lweQUBO(8, 21, "upper_triangular", 2);
+    const options = { seed: 9, numIterations: 80, tenure: 2 } as const;
+    const result = await new TabuSearchSolver().solve(qubo, options);
+    const moves = [...tabuMoves(qubo, options)];
+    const sample = result.samples.find((s) => s.read === 0)!;
+    expect(moves.at(-1)?.state).toEqual(sample.state);
+    expect(moves.at(-1)?.bestEnergy).toBeCloseTo(sample.bestSeenEnergy, 8);
+  });
+
+  it("starts from a given initial state and validates parameters eagerly", () => {
+    const { qubo } = lweQUBO(4, 6);
+    const [first] = tabuMoves(qubo, { seed: 1, numIterations: 2, initialState: [1, 0, 1, 1] });
+    expect(first?.state).toEqual([1, 0, 1, 1]);
+    expect(() => tabuMoves(qubo, { seed: 1, initialState: [1, 0, 2, 1] })).toThrow(/only 0 or 1/);
+    expect(() => tabuMoves(qubo, { seed: 1, tenure: 0 })).toThrow(/tenure/);
+    expect(() => tabuMoves(qubo, { seed: 1, numIterations: 0 })).toThrow(/numIterations/);
+    expect(() => tabuMoves(qubo, { seed: -5 })).toThrow(/seed/);
+  });
+});
 
 describe("TabuSearchSolver", () => {
   it.each([

@@ -15,10 +15,18 @@ export interface ScenePalette {
   optimal: Rgb
 }
 
+/** A flip under consideration; dashed for rejected or tabu flips, faint for alternatives. */
+export interface ScenePath extends PathSegment {
+  dashed: boolean
+  faint: boolean
+}
+
 export interface SceneStep {
   move: number
   pathLength: number
-  proposal: (PathSegment & { rejected: boolean }) | null
+  proposals: readonly ScenePath[]
+  /** Points the current marker glides along when the step follows the previous one. */
+  glide: readonly number[] | null
   start: Point
   best: Point
   current: Point
@@ -39,9 +47,12 @@ const Palette = d.struct({
   optimal: d.vec3f,
 })
 
-/** Line colours name a palette entry in their red channel, so a theme change rewrites only the palette. */
+/**
+ * Line colours name a palette entry in their red channel, so a theme change rewrites only the
+ * palette; the green channel marks dashed lines.
+ */
 const Role = { low: 0, high: 1, ink: 2, surface: 3, brand: 4, optimal: 5 } as const
-const role = (name: keyof typeof Role, alpha = 1) => [Role[name], 0, 0, alpha]
+const role = (name: keyof typeof Role, alpha = 1, dashed = false) => [Role[name], dashed ? 1 : 0, 0, alpha]
 const dot = ([x, y, z]: readonly number[]) => [x, y, z, x + 1e-4, y, z]
 
 /** Share of the energy colour in a tile, as `.exhaustive-tile[data-visited]` mixes it with the surface. */
@@ -102,10 +113,11 @@ export async function createScene(root: TgpuRoot, surface: Surface, options: Sce
   }
 
   /** A line with a halo of the card's colour, so it reads over both ends of the energy scale. */
-  const paint = (fragment: lines.Fragment, pattern: number, halo: number) => {
+  const paint = (fragment: lines.Fragment, halo: number) => {
     'use gpu'
     const rim = std.smoothstep(0.5, 0.8, std.abs(fragment.across)) * halo
     const color = std.mix(colorOf(fragment.color.x), palette.$.surface, rim)
+    const pattern = std.mix(1, lines.dash(fragment, 0.22, 0.16), fragment.color.y)
     const alpha = fragment.coverage * fragment.color.w * pattern
     return d.vec4f(std.mul(color, alpha), alpha)
   }
@@ -150,7 +162,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, options: Sce
     units: 'points',
     shade: (fragment) => {
       'use gpu'
-      return paint(fragment, 1, 0)
+      return paint(fragment, 0)
     },
   })
   cells.forEach((cell, index) => states.write(index, dot(cell), { width: 4, color: role('ink', 0.35) }))
@@ -161,19 +173,18 @@ export async function createScene(root: TgpuRoot, surface: Surface, options: Sce
     units: 'points',
     shade: (fragment) => {
       'use gpu'
-      return paint(fragment, 1, 1)
+      return paint(fragment, 1)
     },
   })
   path.shown = 0
 
-  const rejected = root.createUniform(d.f32)
   const proposal = lines.create(root, {
-    capacity: 1,
+    capacity: options.landscape.n,
     length: SEGMENT_POINTS,
     units: 'points',
     shade: (fragment) => {
       'use gpu'
-      return paint(fragment, std.mix(1, lines.dash(fragment, 0.22, 0.16), rejected.$), 1)
+      return paint(fragment, 1)
     },
   })
   proposal.shown = 0
@@ -184,7 +195,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, options: Sce
     units: 'points',
     shade: (fragment) => {
       'use gpu'
-      return paint(fragment, 1, 1)
+      return paint(fragment, 1)
     },
   })
   const [mx, my, mz] = globalMinimum
@@ -228,21 +239,16 @@ export async function createScene(root: TgpuRoot, surface: Surface, options: Sce
 
     showStep(step: SceneStep) {
       path.shown = step.pathLength
-      proposal.shown = step.proposal ? 1 : 0
-      if (step.proposal) {
-        rejected.write(step.proposal.rejected ? 1 : 0)
-        proposal.write(0, step.proposal.points, {
-          width: 6,
-          color: role(step.proposal.uphill ? 'high' : 'low', step.proposal.rejected ? 0.85 : 1),
-        })
-      }
+      proposal.shown = step.proposals.length
+      step.proposals.forEach(({ points, uphill, dashed, faint }, index) => proposal.write(index, points, {
+        width: faint ? 3.5 : 6,
+        color: role(uphill ? 'high' : 'low', faint ? 0.45 : dashed ? 0.85 : 1, dashed),
+      }))
       markers.write(2, dot(step.start), { width: 12, color: role('ink') })
       markers.write(3, dot(step.start), { width: 7, color: role('surface') })
       markers.write(4, dot(step.best), { width: 12, color: role('ink') })
 
-      const glidePoints = step.proposal && !step.proposal.rejected && step.move === lastMove + 1
-        ? step.proposal.points
-        : null
+      const glidePoints = step.move === lastMove + 1 ? step.glide : null
       lastMove = step.move
       glide = glidePoints && !options.reducedMotion ? { points: glidePoints, start: null } : null
       if (!glide) placeCurrent(step.current)
