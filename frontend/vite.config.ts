@@ -6,6 +6,7 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
+  base: '/lwe-qubo-attack-lab/',
   plugins: [
     typegpu(),
     tailwindcss(),
