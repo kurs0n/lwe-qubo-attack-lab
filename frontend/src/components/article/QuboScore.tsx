@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { lweToQUBO } from '@lwe-qubo/core/qubo'
+import { ArticleParagraph, Highlight } from '../ui/ArticleParagraph'
 import { BitSwitch } from '../ui/BitSwitch'
 import { EnergyValue } from '../ui/EnergyValue'
 import { FigureButton } from '../ui/FigureButton'
@@ -22,7 +23,64 @@ export function QuboScore() {
   const energy = terms.reduce((sum, cell) => sum + cell.value, qubo.offset)
 
   return (
-    <div id="qubo-score" className="mx-auto max-w-3xl scroll-mt-20">
+    <section id="qubo-score" aria-labelledby="qubo-score-heading" className="mx-auto mt-16 max-w-3xl scroll-mt-20">
+      <h2 id="qubo-score-heading" className="article-heading mb-6 font-medium">
+        Rewriting the attack as QUBO
+      </h2>
+
+      <ArticleParagraph>
+        <Highlight>QUBO</Highlight> stands for <em>Quadratic Unconstrained Binary
+        Optimization</em>: minimize a quadratic score over binary variables,
+        with everything packed into a single square matrix{' '}
+        <MathExpr tex="Q" className="text-qubo-neg" />. Our energy formula is
+        already almost there. Expand the squared norm the same way you would
+        expand <MathExpr tex="(x - y)^2" />:
+      </ArticleParagraph>
+
+      <MathExpr
+        display
+        tex="\|\weights\candidate - \observed\|^2 = \candidate^T(\weights^T\weights)\candidate - 2(\weights^T\observed)^T\candidate + \observed^T\observed"
+      />
+
+      <ArticleParagraph>
+        Look at the three pieces. First,{' '}
+        <MathExpr tex="\observed^T\observed" /> doesn&rsquo;t depend on{' '}
+        <MathExpr tex="\candidate" /> at all. It is just a constant offset (
+        <code className="text-[0.9em] text-ink">{qubo.offset}</code> in our
+        example) that shifts every guess by the same amount without changing
+        which one wins. Second, because every bit is{' '}
+        <code className="text-[0.9em] text-ink">0</code> or{' '}
+        <code className="text-[0.9em] text-ink">1</code>, squaring it does
+        nothing: <MathExpr tex="\candidate_i^2 = \candidate_i" />. That lets us
+        fold the linear <MathExpr tex="-2(\weights^T\observed)_i\candidate_i" />{' '}
+        terms directly onto the diagonal of{' '}
+        <MathExpr tex="Q" className="text-qubo-neg" />, and combine each
+        symmetric off-diagonal pair{' '}
+        <MathExpr tex="(\weights^T\weights)_{ij}" /> and{' '}
+        <MathExpr tex="(\weights^T\weights)_{ji}" /> into the upper triangle:
+      </ArticleParagraph>
+
+      <MathExpr
+        display
+        tex="Q_{ii} = (\weights^T\weights)_{ii} - 2(\weights^T\observed)_i, \qquad Q_{ij} = 2(\weights^T\weights)_{ij} \;\;(i < j)"
+      />
+
+      <ArticleParagraph className="mt-6">
+        With that, the entire attack collapses into{' '}
+        <MathExpr tex="E(\candidate) = \candidate^T Q \candidate + \observed^T\observed" />.
+        In the matrix below, switching a bit{' '}
+        <MathExpr tex="\candidate_i" /> to{' '}
+        <code className="text-[0.9em] text-ink">1</code> activates its{' '}
+        <span className="font-semibold text-qubo-neg">diagonal cell</span>{' '}
+        <MathExpr tex="Q_{ii}" /> (pulling the energy down), while switching on{' '}
+        <em>two</em> bits also activates their{' '}
+        <span className="font-semibold text-qubo-pos">coupling cell</span>{' '}
+        <MathExpr tex="Q_{ij}" /> (penalizing overshooting{' '}
+        <MathExpr tex="\observed" />). Toggle any guess below and compare the
+        total with <a href="#score-a-guess" className="underline decoration-border-strong underline-offset-4 hover:decoration-brand">Score a guess</a>{' '}
+        above. It gives the exact same energy every time.
+      </ArticleParagraph>
+
       <FigureFrame title="Score a guess with QUBO" toolbar={
         <FigureButton icon="reset" label="Retry with the opening guess" onClick={() => setGuess(openingGuess)} />
       }>
@@ -75,6 +133,6 @@ export function QuboScore() {
           </span>
         </div>
       </FigureFrame>
-    </div>
+    </section>
   )
 }

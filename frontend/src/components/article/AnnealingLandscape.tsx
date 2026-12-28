@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArticleParagraph } from '../ui/ArticleParagraph'
+import { ArticleParagraph, Highlight } from '../ui/ArticleParagraph'
 import { BitLengthPicker } from '../ui/BitLengthPicker'
 import { CandidateVector } from '../ui/CandidateVector'
 import { EnergyValue } from '../ui/EnergyValue'
@@ -67,11 +67,47 @@ export function AnnealingLandscape() {
   }
 
   return (
-    <div id="simulated-annealing" className="mx-auto max-w-3xl">
-      <ArticleParagraph>
-        Press play to watch the annealer search, or drag the slider beside the landscape to step through its moves
-        one at a time. The slider underneath turns the view.
-      </ArticleParagraph>
+    <section id="simulated-annealing" aria-labelledby="simulated-annealing-heading" className="mx-auto mt-16 max-w-3xl scroll-mt-20">
+      <h2 id="simulated-annealing-heading" className="article-heading mb-6 font-medium">
+        Escaping traps with randomness
+      </h2>
+
+      <div className="space-y-6">
+        <ArticleParagraph>
+          Turn that 2D grid into a 3D surface where height represents energy,
+          and the problem becomes clear. The landscape isn&rsquo;t one smooth
+          bowl; it is full of ridges and false valleys. A simple greedy solver
+          that only accepts downhill bit flips will slide into the nearest dip
+          and stop there, stuck in a <Highlight>local minimum</Highlight> that
+          isn&rsquo;t the real secret.
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          <Highlight>Simulated annealing</Highlight> is inspired by metallurgy:
+          heat a material up, then cool it slowly. From a random starting guess,
+          the solver proposes flipping one bit at a time. Any move that lowers
+          energy (<MathExpr tex="\Delta E \le 0" />) is always accepted. Moves
+          that go <em>uphill</em> (<MathExpr tex="\Delta E > 0" />) can still be
+          accepted, with probability:
+        </ArticleParagraph>
+
+        <MathExpr display tex="P(\text{accept}) = e^{-\Delta E / T}" />
+
+        <ArticleParagraph>
+          While the temperature <MathExpr tex="T" /> is high, even steep climbs
+          get accepted often enough to escape local traps. As{' '}
+          <MathExpr tex="T" /> cools, uphill moves become rare and the search
+          settles into a deep valley. Because a 6-bit state has 6 single-bit
+          neighbors (more than the 4 adjacent cells on a flat grid), flips to
+          non-adjacent cells are drawn as arcs over the surface.
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          Press play to watch the annealer search, or drag the slider beside the
+          landscape to step through its moves one at a time. The slider
+          underneath turns the view.
+        </ArticleParagraph>
+      </div>
       <FigureFrame title="Simulated annealing" badge={`seed ${seed}`}
         toolbar={<>
           <FigureButton icon="minus" label="Previous move" disabled={stepIndex === 0} onClick={() => goTo(stepIndex - 1)} />
@@ -126,6 +162,6 @@ export function AnnealingLandscape() {
           {describe(step)}
         </p>
       </FigureFrame>
-    </div>
+    </section>
   )
 }

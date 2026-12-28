@@ -1,5 +1,5 @@
 import { Fragment, useState, type CSSProperties } from 'react'
-import { ArticleParagraph } from '../ui/ArticleParagraph'
+import { ArticleParagraph, Highlight } from '../ui/ArticleParagraph'
 import { BitLengthPicker } from '../ui/BitLengthPicker'
 import { CandidateVector } from '../ui/CandidateVector'
 import { EnergyValue } from '../ui/EnergyValue'
@@ -80,11 +80,34 @@ export function TabuLandscape() {
   }
 
   return (
-    <div id="tabu-search" className="mx-auto max-w-3xl">
-      <ArticleParagraph>
-        Tabu search starts the same way but never rolls dice. Step through it to see every flip it weighs, and watch
-        the timeline underneath for the bits it refuses to touch.
-      </ArticleParagraph>
+    <section id="tabu-search" aria-labelledby="tabu-search-heading" className="mx-auto mt-16 max-w-3xl scroll-mt-20">
+      <h2 id="tabu-search-heading" className="article-heading mb-6 font-medium">
+        Escaping traps with memory
+      </h2>
+
+      <div className="space-y-6">
+        <ArticleParagraph>
+          Randomness isn&rsquo;t the only way out of a local minimum.{' '}
+          <Highlight>Tabu search</Highlight> uses short-term memory instead. From a starting guess, it checks <em>every</em> single-bit
+          flip at once and takes the best allowed move, even if every allowed
+          option goes uphill. To stop the search from immediately stepping back
+          into the valley it just left, the bit it flipped goes onto a{' '}
+          <strong className="font-semibold text-ink">tabu list</strong>, locking
+          it out for a fixed number of moves called the{' '}
+          <strong className="font-semibold text-ink">tenure</strong>.
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          There is one exception, called <Highlight>aspiration</Highlight>: if
+          flipping a locked bit would beat the lowest energy seen so far in the
+          run, the solver overrides the lock and takes it anyway. Step through
+          the search below to see every flip it evaluates on the surface (faint
+          lines were passed over, dashed lines were tabu) and watch the timeline
+          underneath track which bits are locked at each move. On the default
+          6-bit board, you can see it climb out of a local minimum and trigger
+          an aspiration override.
+        </ArticleParagraph>
+      </div>
       <FigureFrame title="Tabu search" badge={`seed ${seed}`}
         toolbar={<>
           <FigureButton icon="minus" label="Previous move" disabled={stepIndex === 0} onClick={() => goTo(stepIndex - 1)} />
@@ -131,10 +154,7 @@ export function TabuLandscape() {
               </Fragment>
             ))}
           </div>
-          <p className="mt-2 text-xs text-ink-muted">
-            Tabu list over time: one row per bit, one column per move. A filled cell is the bit flipped at that move;
-            hatched cells are moves when the bit was tabu; a ringed cell is an aspiration override.
-          </p>
+         
         </div>
 
         <div className="mx-auto mt-5 flex max-w-lg flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border-subtle pt-4 text-sm">
@@ -157,6 +177,6 @@ export function TabuLandscape() {
           {describe(step, board.n, run.tenure)}
         </p>
       </FigureFrame>
-    </div>
+    </section>
   )
 }

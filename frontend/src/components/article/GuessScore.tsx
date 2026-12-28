@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ArticleParagraph, Highlight } from '../ui/ArticleParagraph'
 import { FigureButton } from '../ui/FigureButton'
 import { AnimatedValue } from '../ui/AnimatedValue'
 import { BitSwitch } from '../ui/BitSwitch'
@@ -16,7 +17,34 @@ export function GuessScore() {
   const { predicted, differences, squares, energy } = scoreGuess(guess)
 
   return (
-    <div id="score-a-guess" className="mx-auto max-w-3xl scroll-mt-20">
+    <section id="score-a-guess" aria-labelledby="guess-score-heading" className="mx-auto mt-16 max-w-3xl scroll-mt-20">
+      <h2 id="guess-score-heading" className="article-heading mb-6 font-medium">
+        Turning guessing into a score
+      </h2>
+
+      <ArticleParagraph>
+        Now look at the problem from the attacker&rsquo;s side. You are given
+        the public matrix <MathExpr tex="\weights" /> and the noisy observations{' '}
+        <MathExpr tex="\observed" />, while the true secret{' '}
+        <MathExpr tex="\secret" /> stays hidden. You can&rsquo;t invert the
+        equation directly, so instead you test a candidate guess{' '}
+        <MathExpr tex="\candidate" />: multiply{' '}
+        <MathExpr tex="\weights\candidate" /> to see what it predicts, subtract
+        the real <MathExpr tex="\observed" /> row by row, square each difference
+        so positive and negative misses don&rsquo;t cancel out, and add them up.
+        That single sum is our <Highlight>energy</Highlight>:
+      </ArticleParagraph>
+
+      <MathExpr
+        display
+        tex="E(\candidate) = \|\weights\candidate - \observed\|^2 = \sum_{i} (\weights\candidate - \observed)_i^2"
+      />
+
+      <ArticleParagraph>
+        The closer a guess comes to matching the observations, the lower its
+        energy drops.
+      </ArticleParagraph>
+
       <FigureFrame
         title="Score a guess"
         toolbar={
@@ -72,6 +100,23 @@ export function GuessScore() {
           <EnergyValue value={energy} range={exampleEnergyRange} className="min-w-[3ch] text-right" />
         </div>
       </FigureFrame>
-    </div>
+
+      <ArticleParagraph>
+        Try flipping the bits of <MathExpr tex="\candidate" /> above until the
+        energy gets as low as possible. Even when you find the best guess, the
+        score bottoms out at <code className="text-[0.9em] text-ink">3</code>,
+        not <code className="text-[0.9em] text-ink">0</code>. When{' '}
+        <MathExpr tex="\candidate" /> matches the true secret{' '}
+        <MathExpr tex="\secret" /> bit for bit, the hidden{' '}
+        <span className="observation-noise font-semibold">noise</span> still
+        separates <MathExpr tex="\weights\candidate" /> from{' '}
+        <MathExpr tex="\observed" /> by <MathExpr tex="-\noise" />, leaving a
+        floor of{' '}
+        <MathExpr tex="\|\noise\|^2 = 1^2 + (-1)^2 + 0^2 + 1^2 = 3" />. As long
+        as the noise stays small, though, the true secret still has the lowest
+        score. Cracking the key now comes down to finding the guess with the
+        lowest energy.
+      </ArticleParagraph>
+    </section>
   )
 }

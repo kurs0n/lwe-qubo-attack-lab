@@ -24,9 +24,10 @@ export function MathExpr({ tex, display = false, className }: MathExprProps) {
           '\\observed': '\\htmlClass{text-qubo-neg}{b}',
           '\\secret': '\\htmlClass{text-brand}{s}',
           '\\candidate': '\\htmlClass{text-brand}{\\hat{s}}',
+          '\\noise': '\\htmlClass{observation-noise}{e}',
         },
         trust: context => context.command === '\\htmlClass'
-          && ['text-qubo-neg', 'text-brand'].includes(context.class),
+          && ['text-qubo-neg', 'text-brand', 'text-noise', 'observation-noise'].includes(context.class),
       })
     } catch {
       return tex

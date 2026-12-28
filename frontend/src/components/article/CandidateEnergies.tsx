@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
 import { SPRINGS } from '../../design/motion'
+import { ArticleParagraph } from '../ui/ArticleParagraph'
 import { CandidateVector } from '../ui/CandidateVector'
 import { EnergyValue } from '../ui/EnergyValue'
 import { FigureButton } from '../ui/FigureButton'
@@ -19,7 +20,23 @@ export function CandidateEnergies() {
   const terms = differences.map(v => v < 0 ? `(${v})^2` : `${v}^2`)
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <section aria-labelledby="candidate-energies-heading" className="mx-auto mt-16 max-w-3xl">
+      <h2 id="candidate-energies-heading" className="article-heading mb-6 font-medium">
+        Seeing every possibility at once
+      </h2>
+
+      <ArticleParagraph>
+        With only four bits in the secret, there are just{' '}
+        <MathExpr tex="2^4 = 16" /> possible keys, which is small enough to
+        score every single one at once. Below is the full search space for the
+        same problem. Click any card to inspect its squared differences, switch
+        the order from{' '}
+        <strong className="font-semibold text-ink">Binary</strong> to{' '}
+        <strong className="font-semibold text-ink">Search</strong> to sort by
+        energy, and toggle <MathExpr tex="E_{\min}" /> to highlight the winner
+        at <code className="text-[0.9em] text-ink">3</code>.
+      </ArticleParagraph>
+
       <FigureFrame title="Explore the search space" toolbar={
         <FigureButton icon="reset" label="Reset search space" onClick={() => {
           setGuess(openingGuess)
@@ -75,6 +92,6 @@ export function CandidateEnergies() {
             onChange={e => setHighlight(e.target.checked)} className="minimum-switch" />
         </label>
       </FigureFrame>
-    </div>
+    </section>
   )
 }

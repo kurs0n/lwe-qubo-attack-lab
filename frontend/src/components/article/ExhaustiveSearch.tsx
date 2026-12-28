@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { energyColorStyle } from '../../design/tokens'
+import { ArticleParagraph, Highlight } from '../ui/ArticleParagraph'
 import { BitLengthPicker } from '../ui/BitLengthPicker'
 import { CandidateVector } from '../ui/CandidateVector'
 import { EnergyValue } from '../ui/EnergyValue'
@@ -37,7 +38,38 @@ export function ExhaustiveSearch() {
   const minimum = Math.min(...energies.slice(0, step + 1))
 
   return (
-    <div id="exhaustive-search" className="mx-auto max-w-3xl">
+    <section id="exhaustive-search" aria-labelledby="exhaustive-search-heading" className="mx-auto mt-16 max-w-3xl scroll-mt-20">
+      <h2 id="exhaustive-search-heading" className="article-heading mb-6 font-medium">
+        Mapping the search space
+      </h2>
+
+      <div className="space-y-6">
+        <ArticleParagraph>
+          Before running heuristics on{' '}
+          <MathExpr tex="Q" className="text-qubo-neg" />, it helps to see what
+          the search space looks like. Most binary solvers explore by flipping
+          one bit at a time, so instead of listing candidates in a flat row, we
+          can fold them onto a 2D grid using a <Highlight>Gray code</Highlight>,
+          an ordering where neighboring cells differ by just a single bit. Now{' '}
+          <span className="font-semibold text-qubo-neg">blue</span> pockets mark
+          low-energy valleys and{' '}
+          <span className="font-semibold text-qubo-pos">red</span> patches mark
+          high-energy peaks.
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          Our baseline is <Highlight>exhaustive search</Highlight> (brute
+          force): start at one corner, step through every single candidate, and
+          remember the lowest energy <MathExpr tex="E_{\min}" /> seen along the
+          way. For small secrets (<MathExpr tex="n \le 16" />), it is guaranteed
+          to find the true global optimum, which makes it our ground truth for
+          testing smarter solvers. Scrub the slider on the left, then switch
+          between 4, 6, and 8 bits on the right. Notice how it has to check
+          every high-energy region one by one just to be certain it didn&rsquo;t
+          miss anything.
+        </ArticleParagraph>
+      </div>
+
       <FigureFrame title="Exhaustive search"
         toolbar={<FigureButton icon="reset" label="Reset exhaustive search" onClick={() => setStep(0)} />}
         caption={<>Scrub through the {length}-bit candidates in Gray-code order, flipping one bit per step, on the same layout as the annealing landscape below. <MathExpr tex="E_{\min}" /> is the lowest energy seen so far.</>}
@@ -75,6 +107,6 @@ export function ExhaustiveSearch() {
           </span>
         </div>
       </FigureFrame>
-    </div>
+    </section>
   )
 }

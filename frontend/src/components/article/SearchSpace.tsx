@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { AnimatedValue } from '../ui/AnimatedValue'
+import { ArticleParagraph, Highlight } from '../ui/ArticleParagraph'
 import { FigureButton } from '../ui/FigureButton'
 import { FigureFrame } from '../ui/FigureFrame'
 import { MathExpr } from '../ui/MathExpr'
@@ -21,7 +22,23 @@ export function SearchSpace() {
   const perTile = total / tileCount
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <section aria-labelledby="search-space-heading" className="mx-auto mt-16 max-w-3xl">
+      <h2 id="search-space-heading" className="article-heading mb-6 font-medium">
+        Why brute force hits a wall
+      </h2>
+
+      <ArticleParagraph>
+        Checking 16 candidates is easy, but that doesn&rsquo;t last once the
+        secret gets longer. Every extra bit you add to{' '}
+        <MathExpr tex="\secret" /> <Highlight>doubles</Highlight> the number of
+        candidates, turning <MathExpr tex="n" /> bits into{' '}
+        <MathExpr tex="2^n" /> possibilities. Drag the slider below to see how
+        fast the grid grows. At 12 bits, you already have 4,096 tiles. Past
+        that, each tile has to represent multiple secrets at once, reaching over
+        a million per tile at 32 bits. Real post-quantum keys are hundreds of
+        bits long, far beyond what any computer can enumerate.
+      </ArticleParagraph>
+
       <FigureFrame
         title="The combinatorial explosion"
         caption={<>At 12 bits, the grid reaches 4,096 tiles. The secret <MathExpr tex="\secret" /> can keep growing.
@@ -85,6 +102,15 @@ export function SearchSpace() {
             className="mt-2 block h-7 w-full cursor-pointer accent-brand" />
         </div>
       </FigureFrame>
-    </div>
+
+      <ArticleParagraph>
+        When checking every candidate is out of the question, we need algorithms
+        that search for good solutions <em>without</em> visiting the whole
+        space. Classical heuristics like simulated annealing and tabu search, as
+        well as quantum-inspired optimizers, are built for this, as long as we
+        write the problem in a format they accept. For binary optimization, that
+        standard format is <Highlight>QUBO</Highlight>.
+      </ArticleParagraph>
+    </section>
   )
 }

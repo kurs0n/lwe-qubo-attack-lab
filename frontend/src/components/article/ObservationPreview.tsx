@@ -41,11 +41,21 @@ export function ObservationPreview() {
         What goes into one observation?
       </h2>
       <ArticleParagraph>
-        Each row of the public matrix <MathExpr tex="A" className="text-qubo-neg" /> supplies weights for
-        the secret bits in <MathExpr tex="s" className="text-brand" />. A bit of 1 includes its weight.
-        A bit of 0 skips it. Each public observation in <MathExpr tex="b" className="text-qubo-neg" /> is
-        that <Highlight>weighted sum</Highlight> plus a little{' '}
-        <span className="observation-noise font-semibold">noise</span> from <MathExpr tex="e" className="text-noise" />.
+        Before we try to break anything, let&rsquo;s see how an LWE instance is
+        actually built. Think of the public matrix{' '}
+        <MathExpr tex="\weights" /> as a grid of known weights, and the secret
+        bits <MathExpr tex="\secret" /> as switches sitting on top of its
+        columns. Flip a bit to <code className="text-[0.9em] text-ink">1</code>{' '}
+        and its column lights up, adding its numbers into each row&rsquo;s{' '}
+        <Highlight>weighted sum</Highlight>{' '}
+        <MathExpr tex="\weights\secret" />; leave it at{' '}
+        <code className="text-[0.9em] text-ink">0</code> and that column is
+        skipped. Before publishing the result as{' '}
+        <MathExpr tex="\observed" />, we nudge each sum slightly with a tiny,
+        hidden error from <MathExpr tex="\noise" />. Try toggling a few bits of{' '}
+        <MathExpr tex="\secret" /> below and dragging the{' '}
+        <span className="observation-noise font-semibold">noise</span> slider to
+        see how <MathExpr tex="\observed" /> reacts.
       </ArticleParagraph>
 
       <FigureFrame
@@ -93,6 +103,22 @@ export function ObservationPreview() {
         </div>
         <p className="sr-only" role="status">Public output: {observations.join(', ')}.</p>
       </FigureFrame>
+
+      <ArticleParagraph>
+        Leave the <span className="observation-noise font-semibold">noise</span>{' '}
+        at <code className="text-[0.9em] text-ink">0</code>, and there
+        isn&rsquo;t much of a secret at all:{' '}
+        <MathExpr tex="\weights\secret = \observed" /> is just an ordinary
+        system of linear equations that Gaussian elimination solves immediately,
+        even for large matrices. As soon as you move that slider above{' '}
+        <code className="text-[0.9em] text-ink">0</code>, that falls apart. Each
+        number in <MathExpr tex="\observed" /> is now slightly off, and an
+        attacker looking only at <MathExpr tex="\weights" /> and{' '}
+        <MathExpr tex="\observed" /> has no way to separate the real signal from
+        the hidden error in <MathExpr tex="\noise" />. Direct linear algebra
+        stops working, so to recover <MathExpr tex="\secret" /> we need a
+        different approach.
+      </ArticleParagraph>
     </section>
   )
 }
