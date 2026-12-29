@@ -41,8 +41,12 @@ export function ObservationPreview() {
         What goes into one observation?
       </h2>
       <ArticleParagraph>
-        Before we try to break anything, let&rsquo;s see how an LWE instance is
-        actually built. Think of the public matrix{' '}
+        Before trying to break anything, let&rsquo;s build a small LWE instance
+        and inspect it visually.
+      </ArticleParagraph>
+
+      <ArticleParagraph>
+        Think of the public matrix{' '}
         <MathExpr tex="\weights" /> as a grid of known weights, and the secret
         bits <MathExpr tex="\secret" /> as switches sitting on top of its
         columns. Flip a bit to <code className="text-[0.9em] text-ink">1</code>{' '}
@@ -50,7 +54,11 @@ export function ObservationPreview() {
         <Highlight>weighted sum</Highlight>{' '}
         <MathExpr tex="\weights\secret" />; leave it at{' '}
         <code className="text-[0.9em] text-ink">0</code> and that column is
-        skipped. Before publishing the result as{' '}
+        skipped.
+      </ArticleParagraph>
+
+      <ArticleParagraph>
+        Before publishing the result as{' '}
         <MathExpr tex="\observed" />, we nudge each sum slightly with a tiny,
         hidden error from <MathExpr tex="\noise" />. Try toggling a few bits of{' '}
         <MathExpr tex="\secret" /> below and dragging the{' '}
@@ -107,17 +115,28 @@ export function ObservationPreview() {
       <ArticleParagraph>
         Leave the <span className="observation-noise font-semibold">noise</span>{' '}
         at <code className="text-[0.9em] text-ink">0</code>, and there
-        isn&rsquo;t much of a secret at all:{' '}
+        isn&rsquo;t much of a secret at all:
+      </ArticleParagraph>
+
+      <ArticleParagraph>
         <MathExpr tex="\weights\secret = \observed" /> is just an ordinary
         system of linear equations that Gaussian elimination solves immediately,
-        even for large matrices. As soon as you move that slider above{' '}
-        <code className="text-[0.9em] text-ink">0</code>, that falls apart. Each
-        number in <MathExpr tex="\observed" /> is now slightly off, and an
-        attacker looking only at <MathExpr tex="\weights" /> and{' '}
-        <MathExpr tex="\observed" /> has no way to separate the real signal from
-        the hidden error in <MathExpr tex="\noise" />. Direct linear algebra
-        stops working, so to recover <MathExpr tex="\secret" /> we need a
-        different approach.
+        even for large matrices.
+      </ArticleParagraph>
+
+      <ArticleParagraph>
+        As soon as you move that slider above{' '}
+        <code className="text-[0.9em] text-ink">0</code>, that exact solution
+        disappears. Each number in <MathExpr tex="\observed" /> is slightly off,
+        so an attacker who knows only <MathExpr tex="\weights" /> and{' '}
+        <MathExpr tex="\observed" /> cannot separate the real signal from the
+        hidden error <MathExpr tex="\noise" />.
+      </ArticleParagraph>
+
+      <ArticleParagraph>
+        Direct linear algebra no longer gives us the secret. To recover{' '}
+        <MathExpr tex="\secret" />, we need to search for the binary candidate
+        that explains the observations best.
       </ArticleParagraph>
     </section>
   )

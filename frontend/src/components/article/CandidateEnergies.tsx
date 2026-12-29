@@ -28,9 +28,12 @@ export function CandidateEnergies() {
       <ArticleParagraph>
         With only four bits in the secret, there are just{' '}
         <MathExpr tex="2^4 = 16" /> possible keys, which is small enough to
-        score every single one at once. Below is the full search space for the
-        same problem. Click any card to inspect its squared differences, switch
-        the order from{' '}
+        score every single one at once.
+      </ArticleParagraph>
+
+      <ArticleParagraph>
+        Below is the full search space for the same problem. Click any card to
+        inspect its squared differences, switch the order from{' '}
         <strong className="font-semibold text-ink">Binary</strong> to{' '}
         <strong className="font-semibold text-ink">Search</strong> to sort by
         energy, and toggle <MathExpr tex="E_{\min}" /> to highlight the winner

@@ -32,11 +32,15 @@ export function SearchSpace() {
         secret gets longer. Every extra bit you add to{' '}
         <MathExpr tex="\secret" /> <Highlight>doubles</Highlight> the number of
         candidates, turning <MathExpr tex="n" /> bits into{' '}
-        <MathExpr tex="2^n" /> possibilities. Drag the slider below to see how
-        fast the grid grows. At 12 bits, you already have 4,096 tiles. Past
-        that, each tile has to represent multiple secrets at once, reaching over
-        a million per tile at 32 bits. Real post-quantum keys are hundreds of
-        bits long, far beyond what any computer can enumerate.
+        <MathExpr tex="2^n" /> possibilities.
+      </ArticleParagraph>
+
+      <ArticleParagraph>
+        Drag the slider below to see how fast the grid grows. At 12 bits, you
+        already have 4,096 tiles. Past that, each tile has to represent
+        multiple secrets at once, reaching over a million per tile at 32 bits.
+        Real post-quantum keys are hundreds of bits long, far beyond what any
+        computer can enumerate.
       </ArticleParagraph>
 
       <FigureFrame

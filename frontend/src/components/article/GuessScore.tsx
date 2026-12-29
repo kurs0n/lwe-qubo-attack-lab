@@ -26,8 +26,12 @@ export function GuessScore() {
         Now look at the problem from the attacker&rsquo;s side. You are given
         the public matrix <MathExpr tex="\weights" /> and the noisy observations{' '}
         <MathExpr tex="\observed" />, while the true secret{' '}
-        <MathExpr tex="\secret" /> stays hidden. You can&rsquo;t invert the
-        equation directly, so instead you test a candidate guess{' '}
+        <MathExpr tex="\secret" /> stays hidden.
+      </ArticleParagraph>
+
+      <ArticleParagraph>
+        You can&rsquo;t invert the equation directly, so instead you test a
+        candidate guess{' '}
         <MathExpr tex="\candidate" />: multiply{' '}
         <MathExpr tex="\weights\candidate" /> to see what it predicts, subtract
         the real <MathExpr tex="\observed" /> row by row, square each difference
@@ -103,9 +107,13 @@ export function GuessScore() {
 
       <ArticleParagraph>
         Try flipping the bits of <MathExpr tex="\candidate" /> above until the
-        energy gets as low as possible. Even when you find the best guess, the
-        score bottoms out at <code className="text-[0.9em] text-ink">3</code>,
-        not <code className="text-[0.9em] text-ink">0</code>. When{' '}
+        energy reaches its minimum. In this example, even the best guess scores{' '}
+        <code className="text-[0.9em] text-ink">3</code>, not{' '}
+        <code className="text-[0.9em] text-ink">0</code>.
+      </ArticleParagraph>
+
+      <ArticleParagraph>
+        When{' '}
         <MathExpr tex="\candidate" /> matches the true secret{' '}
         <MathExpr tex="\secret" /> bit for bit, the hidden{' '}
         <span className="observation-noise font-semibold">noise</span> still
@@ -113,9 +121,9 @@ export function GuessScore() {
         <MathExpr tex="\observed" /> by <MathExpr tex="-\noise" />, leaving a
         floor of{' '}
         <MathExpr tex="\|\noise\|^2 = 1^2 + (-1)^2 + 0^2 + 1^2 = 3" />. As long
-        as the noise stays small, though, the true secret still has the lowest
-        score. Cracking the key now comes down to finding the guess with the
-        lowest energy.
+        as the noise stays small, the true secret still has the lowest score.
+        Cracking the key is therefore a search for the guess with minimum
+        energy.
       </ArticleParagraph>
     </section>
   )

@@ -74,38 +74,39 @@ export function AnnealingLandscape() {
 
       <div className="space-y-6">
         <ArticleParagraph>
-          Turn that 2D grid into a 3D surface where height represents energy,
-          and the problem becomes clear. The landscape isn&rsquo;t one smooth
-          bowl; it is full of ridges and false valleys. A simple greedy solver
-          that only accepts downhill bit flips will slide into the nearest dip
-          and stop there, stuck in a <Highlight>local minimum</Highlight> that
-          isn&rsquo;t the real secret.
+          Turn the 2D grid into a 3D surface, with height representing energy.
+          The landscape is not one smooth bowl: it is filled with ridges and
+          false valleys. A greedy solver accepts only downhill moves, so it
+          slips into the nearest dip and stops at a{' '}
+          <Highlight>local minimum</Highlight>&mdash;not necessarily the
+          solution we want.
         </ArticleParagraph>
 
         <ArticleParagraph>
-          <Highlight>Simulated annealing</Highlight> is inspired by metallurgy:
-          heat a material up, then cool it slowly. From a random starting guess,
-          the solver proposes flipping one bit at a time. Any move that lowers
-          energy (<MathExpr tex="\Delta E \le 0" />) is always accepted. Moves
-          that go <em>uphill</em> (<MathExpr tex="\Delta E > 0" />) can still be
-          accepted, with probability:
+          <Highlight>Simulated annealing</Highlight> borrows an idea from
+          metallurgy: heat a material, then cool it slowly. Here, the search
+          starts from a random guess and proposes one bit flip at a time.
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          Moves that lower the energy (<MathExpr tex="\Delta E \le 0" />) are
+          always accepted. Moves that go <em>uphill</em>{' '}
+          (<MathExpr tex="\Delta E > 0" />) may be accepted with probability:
         </ArticleParagraph>
 
         <MathExpr display tex="P(\text{accept}) = e^{-\Delta E / T}" />
 
         <ArticleParagraph>
           While the temperature <MathExpr tex="T" /> is high, even steep climbs
-          get accepted often enough to escape local traps. As{' '}
-          <MathExpr tex="T" /> cools, uphill moves become rare and the search
-          settles into a deep valley. Because a 6-bit state has 6 single-bit
-          neighbors (more than the 4 adjacent cells on a flat grid), flips to
-          non-adjacent cells are drawn as arcs over the surface.
+          are accepted often enough to escape local traps. As{' '}
+          <MathExpr tex="T" /> cools, uphill moves become increasingly rare and
+          the search settles into a deep valley.
         </ArticleParagraph>
 
         <ArticleParagraph>
-          Press play to watch the annealer search, or drag the slider beside the
-          landscape to step through its moves one at a time. The slider
-          underneath turns the view.
+          Press <strong className="font-semibold text-ink">Simulate</strong> to
+          watch the search, or drag the slider beside the landscape to inspect
+          each move. Use the slider underneath to rotate the view.
         </ArticleParagraph>
       </div>
       <FigureFrame title="Simulated annealing" badge={`seed ${seed}`}
@@ -116,7 +117,7 @@ export function AnnealingLandscape() {
           <FigureButton icon="plus" label="Next move" disabled={stepIndex === last} onClick={() => goTo(stepIndex + 1)} />
           <FigureButton icon="reset" label="Retry with a new seed" onClick={retry} />
         </>}
-        caption={<>Each of the {2 ** length} cells is one candidate <MathExpr tex="\candidate" />, its height the energy. Rows and columns follow a Gray code, so neighbouring cells differ in one bit; flips that land elsewhere on the map arc over the surface.</>}
+        caption={<>Each of the {2 ** length} cells represents one candidate <MathExpr tex="\candidate" />; height shows its energy. Neighboring cells in the Gray-code layout differ by one bit. Other flips are drawn as arcs over the surface.</>}
       >
         <div className="annealing-landscape">
           <input type="range" min={0} max={last} step={1} value={stepIndex}

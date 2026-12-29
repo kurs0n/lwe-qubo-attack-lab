@@ -49,8 +49,12 @@ export function ExhaustiveSearch() {
           <MathExpr tex="Q" className="text-qubo-neg" />, it helps to see what
           the search space looks like. Most binary solvers explore by flipping
           one bit at a time, so instead of listing candidates in a flat row, we
-          can fold them onto a 2D grid using a <Highlight>Gray code</Highlight>,
-          an ordering where neighboring cells differ by just a single bit. Now{' '}
+          can fold them onto a 2D grid using a <Highlight>Gray code</Highlight>.
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          A Gray code is an ordering where neighboring cells differ by just a
+          single bit. Now{' '}
           <span className="font-semibold text-qubo-neg">blue</span> pockets mark
           low-energy valleys and{' '}
           <span className="font-semibold text-qubo-pos">red</span> patches mark
@@ -61,12 +65,19 @@ export function ExhaustiveSearch() {
           Our baseline is <Highlight>exhaustive search</Highlight> (brute
           force): start at one corner, step through every single candidate, and
           remember the lowest energy <MathExpr tex="E_{\min}" /> seen along the
-          way. For small secrets (<MathExpr tex="n \le 16" />), it is guaranteed
-          to find the true global optimum, which makes it our ground truth for
-          testing smarter solvers. Scrub the slider on the left, then switch
-          between 4, 6, and 8 bits on the right. Notice how it has to check
-          every high-energy region one by one just to be certain it didn&rsquo;t
-          miss anything.
+          way.
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          For small secrets (<MathExpr tex="n \le 16" />), it is guaranteed to
+          find the true global optimum, which makes it our ground truth for
+          testing smarter solvers.
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          Scrub the slider on the left, then switch between 4, 6, and 8 bits on
+          the right. Notice how it has to check every high-energy region one by
+          one just to be certain it didn&rsquo;t miss anything.
         </ArticleParagraph>
       </div>
 

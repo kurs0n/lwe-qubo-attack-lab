@@ -88,10 +88,14 @@ export function TabuLandscape() {
       <div className="space-y-6">
         <ArticleParagraph>
           Randomness isn&rsquo;t the only way out of a local minimum.{' '}
-          <Highlight>Tabu search</Highlight> uses short-term memory instead. From a starting guess, it checks <em>every</em> single-bit
-          flip at once and takes the best allowed move, even if every allowed
-          option goes uphill. To stop the search from immediately stepping back
-          into the valley it just left, the bit it flipped goes onto a{' '}
+          <Highlight>Tabu search</Highlight> uses short-term memory instead.
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          From a starting guess, it checks <em>every</em> single-bit flip at
+          once and takes the best allowed move, even when every option goes
+          uphill. To prevent an immediate retreat into the valley it just left,
+          the flipped bit goes onto a{' '}
           <strong className="font-semibold text-ink">tabu list</strong>, locking
           it out for a fixed number of moves called the{' '}
           <strong className="font-semibold text-ink">tenure</strong>.
@@ -100,12 +104,18 @@ export function TabuLandscape() {
         <ArticleParagraph>
           There is one exception, called <Highlight>aspiration</Highlight>: if
           flipping a locked bit would beat the lowest energy seen so far in the
-          run, the solver overrides the lock and takes it anyway. Step through
-          the search below to see every flip it evaluates on the surface (faint
-          lines were passed over, dashed lines were tabu) and watch the timeline
-          underneath track which bits are locked at each move. On the default
-          6-bit board, you can see it climb out of a local minimum and trigger
-          an aspiration override.
+          run, the solver overrides the lock and takes it anyway.
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          Step through the search below to see every flip it evaluates on the
+          surface (faint lines were passed over, dashed lines were tabu).
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          The timeline underneath shows which bits are locked at each move. On
+          the default 6-bit board, watch the search climb out of a local
+          minimum and trigger an aspiration override.
         </ArticleParagraph>
       </div>
       <FigureFrame title="Tabu search" badge={`seed ${seed}`}

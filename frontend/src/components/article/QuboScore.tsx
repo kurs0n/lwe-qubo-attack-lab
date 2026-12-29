@@ -48,7 +48,11 @@ export function QuboScore() {
         <MathExpr tex="\candidate" /> at all. It is just a constant offset (
         <code className="text-[0.9em] text-ink">{qubo.offset}</code> in our
         example) that shifts every guess by the same amount without changing
-        which one wins. Second, because every bit is{' '}
+        which one wins.
+      </ArticleParagraph>
+
+      <ArticleParagraph>
+        Second, because every bit is{' '}
         <code className="text-[0.9em] text-ink">0</code> or{' '}
         <code className="text-[0.9em] text-ink">1</code>, squaring it does
         nothing: <MathExpr tex="\candidate_i^2 = \candidate_i" />. That lets us
