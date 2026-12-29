@@ -1,14 +1,14 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ArticleParagraph, Highlight } from '../ui/ArticleParagraph'
-import { BitLengthPicker } from '../ui/BitLengthPicker'
 import { CandidateVector } from '../ui/CandidateVector'
 import { EnergyValue } from '../ui/EnergyValue'
 import { FigureButton } from '../ui/FigureButton'
 import { FigureFrame } from '../ui/FigureFrame'
 import { MathExpr } from '../ui/MathExpr'
-import { BIT_LENGTHS, DEFAULT_BITS, DEFAULT_RUN_SEED, annealingRun, boardOf, type AnnealingStep } from './annealing-landscape'
+import { DEFAULT_RUN_SEED, annealingRun, boardOf, type AnnealingStep } from './annealing-landscape'
 import { usePlayback } from '../../hooks/usePlayback'
 import { LandscapeCanvas } from './LandscapeCanvas'
+import { useLweLab } from './lwe-lab-context'
 
 const legend = [
   { label: 'current', chip: 'border-brand-border bg-brand-soft text-brand', swatch: 'swatch-dot bg-brand' },
@@ -37,10 +37,11 @@ function describe(step: AnnealingStep) {
 }
 
 export function AnnealingLandscape() {
-  const [length, setLength] = useState(DEFAULT_BITS)
+  const { instance } = useLweLab()
+  const board = useMemo(() => boardOf(instance), [instance])
   const [seed, setSeed] = useState(DEFAULT_RUN_SEED)
   const [rotation, setRotation] = useState(40)
-  const board = boardOf(length)
+  const length = board.n
   const { energyRange, markerOf } = board
   const run = annealingRun(board, seed)
   const last = run.steps.length - 1
@@ -61,11 +62,6 @@ export function AnnealingLandscape() {
     setSeed(value => value + 1)
     goTo(0)
   }
-  const changeLength = (next: number) => {
-    setLength(next)
-    goTo(0)
-  }
-
   return (
     <section id="simulated-annealing" aria-labelledby="simulated-annealing-heading" className="mx-auto mt-16 max-w-3xl scroll-mt-20">
       <h2 id="simulated-annealing-heading" className="article-heading mb-6 font-medium">
@@ -127,7 +123,6 @@ export function AnnealingLandscape() {
             className="exhaustive-slider w-7 cursor-pointer accent-brand" />
           <LandscapeCanvas board={board} segments={run.segments} step={sceneStep} rotation={rotation}
             label={`${bits} · E = ${step.energy}`} description="Energy landscape with the annealing path" />
-          <BitLengthPicker value={length} options={BIT_LENGTHS} onChange={changeLength} />
         </div>
 
         <label className="mx-auto mt-4 flex max-w-lg items-center gap-3 font-mono text-xs text-ink-secondary">

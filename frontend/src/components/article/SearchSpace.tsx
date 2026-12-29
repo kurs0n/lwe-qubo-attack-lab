@@ -1,19 +1,18 @@
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { AnimatedValue } from '../ui/AnimatedValue'
 import { ArticleParagraph, Highlight } from '../ui/ArticleParagraph'
-import { FigureButton } from '../ui/FigureButton'
 import { FigureFrame } from '../ui/FigureFrame'
 import { MathExpr } from '../ui/MathExpr'
+import { useLweLab } from './lwe-lab-context'
 
-const exampleBits = '01011001001101011010011100010110'
-const initialLength = 2
 const maxTileBits = 12
 const secretCount = new Intl.NumberFormat('en-US')
 
 export function SearchSpace() {
-  const [length, setLength] = useState(initialLength)
+  const { instance } = useLweLab()
+  const length = instance.n
   const patternId = useId()
-  const secret = exampleBits.slice(0, length)
+  const secret = instance.secret.join('')
   const total = 2 ** length
   const tileBits = Math.min(length, maxTileBits)
   const tileCount = 2 ** tileBits
@@ -28,7 +27,7 @@ export function SearchSpace() {
       </h2>
 
       <ArticleParagraph>
-        Checking 16 candidates is easy, but that doesn&rsquo;t last once the
+        Checking a few candidates is easy, but that doesn&rsquo;t last once the
         secret gets longer. Every extra bit you add to{' '}
         <MathExpr tex="\secret" /> <Highlight>doubles</Highlight> the number of
         candidates, turning <MathExpr tex="n" /> bits into{' '}
@@ -36,29 +35,19 @@ export function SearchSpace() {
       </ArticleParagraph>
 
       <ArticleParagraph>
-        Drag the slider below to see how fast the grid grows. At 12 bits, you
-        already have 4,096 tiles. Past that, each tile has to represent
-        multiple secrets at once, reaching over a million per tile at 32 bits.
-        Real post-quantum keys are hundreds of bits long, far beyond what any
-        computer can enumerate.
+        The grid below reflects the secret length selected at the beginning of
+        the article. At 12 bits there are already 4,096 candidates; real
+        post-quantum keys are far beyond what any computer can enumerate.
       </ArticleParagraph>
 
       <FigureFrame
         title="The combinatorial explosion"
-        caption={<>At 12 bits, the grid reaches 4,096 tiles. The secret <MathExpr tex="\secret" /> can keep growing.
-          Each new bit gives every secret in a tile two possible endings, 0 and 1.</>}
-        toolbar={<>
-          <FigureButton icon="minus" label="Remove one bit" disabled={length <= initialLength}
-            onClick={() => setLength(length - 1)} />
-          <FigureButton icon="plus" label="Add one bit" disabled={length >= exampleBits.length}
-            onClick={() => setLength(length + 1)} />
-          <FigureButton icon="reset" label="Reset secret length" onClick={() => setLength(initialLength)} />
-        </>}
+        caption={<>The grid shows the {length}-bit secret <MathExpr tex="\secret" /> configured above. Each additional bit doubles the number of candidates.</>}
       >
         <div className="secret-register" role="img" aria-label={`Example secret s, ${secret}`}>
           <MathExpr tex="\secret =" />
           <span className="register-digits" aria-hidden="true">
-            {Array.from(exampleBits, (bit, index) => (
+            {Array.from(secret, (bit, index) => (
               <span key={index} className="register-slot" data-active={index < length}>
                 <span>{bit}</span>
               </span>
@@ -93,18 +82,6 @@ export function SearchSpace() {
             : `Each tile represents ${perTile.toLocaleString('en-US')} secrets with the same first 12 bits.`}
         </p>
 
-        <div className="mt-5 border-t border-border-subtle pt-4">
-          <label htmlFor="secret-length" className="flex items-baseline justify-between text-sm font-medium">
-            Secret length
-            <span className="font-mono text-brand">
-              <span className="figure-value"><AnimatedValue value={length} /></span> bits
-            </span>
-          </label>
-          <input id="secret-length" type="range" min={initialLength} max={exampleBits.length} step="1"
-            value={length} aria-valuetext={`${length} bits`} aria-describedby="tile-legend"
-            onChange={event => setLength(event.currentTarget.valueAsNumber)}
-            className="mt-2 block h-7 w-full cursor-pointer accent-brand" />
-        </div>
       </FigureFrame>
 
       <ArticleParagraph>

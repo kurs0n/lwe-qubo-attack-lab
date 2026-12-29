@@ -293,7 +293,7 @@
 
 .weight-row {
   display: grid;
-  grid-template-columns: repeat(4, clamp(1.35rem, 3.6vw, 2.6rem));
+  grid-template-columns: repeat(var(--matrix-columns, 4), clamp(1.35rem, 3.6vw, 2.6rem));
   height: 100%;
 }
 .weight-row > span { display: grid; place-items: center; }
@@ -302,7 +302,7 @@
 .equation-operator {
   display: grid;
   place-items: center;
-  height: calc(4 * var(--entry-height) + 0.4rem);
+  height: calc(var(--matrix-rows, 4) * var(--entry-height) + 0.4rem);
   color: var(--ink-secondary);
 }
 
@@ -449,12 +449,12 @@
 .difference-track .positive { left: 50%; background: var(--qubo-positive); }
 
 .qubo-equation {
+  --qubo-size: 4;
   --row-label-width: 1.4rem;
   --axis-gap: 0.85rem;
   --matrix-inline-padding: 0.35rem;
   --cell-gap: 7px;
-  /* The four columns have five gaps, including the two outer edges. */
-  --cell-size: calc((100cqw - var(--row-label-width) - var(--axis-gap) - 2 * var(--matrix-inline-padding) - 5 * var(--cell-gap)) / 4);
+  --cell-size: calc((100cqw - var(--row-label-width) - var(--axis-gap) - 2 * var(--matrix-inline-padding) - (var(--qubo-size) + 1) * var(--cell-gap)) / var(--qubo-size));
   container-type: inline-size;
   display: grid;
   grid-template-areas: ". bits" "rows matrix" ". label";
@@ -467,7 +467,7 @@
 .qubo-bits {
   grid-area: bits;
   display: grid;
-  grid-template-columns: repeat(4, var(--cell-size));
+  grid-template-columns: repeat(var(--qubo-size), var(--cell-size));
   gap: var(--cell-gap);
   padding-inline: calc(var(--matrix-inline-padding) + var(--cell-gap));
 }
@@ -493,7 +493,7 @@
   row-gap: var(--cell-gap);
 }
 .qubo-table {
-  width: calc(4 * var(--cell-size) + 5 * var(--cell-gap));
+  width: calc(var(--qubo-size) * var(--cell-size) + (var(--qubo-size) + 1) * var(--cell-gap));
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: var(--cell-gap);

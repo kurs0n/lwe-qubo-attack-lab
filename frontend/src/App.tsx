@@ -10,11 +10,15 @@ import { TabuLandscape } from './components/article/TabuLandscape'
 import { ArticleLayout } from './components/layout/ArticleLayout'
 import { ArticleParagraph, Highlight } from './components/ui/ArticleParagraph'
 import { MathExpr } from './components/ui/MathExpr'
+import { LweLabProvider } from './components/article/LweLabContext'
+import { useLweLab } from './components/article/lwe-lab-context'
+import { LweSetup } from './components/article/LweSetup'
 
 export function App() {
   return (
-    <MotionConfig reducedMotion="user">
-      <ArticleLayout>
+    <LweLabProvider>
+      <MotionConfig reducedMotion="user">
+        <ArticleLayout>
         <header className="mx-auto max-w-3xl">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-brand-border bg-brand-soft px-3 py-1 font-mono text-xs font-medium text-brand">
             Post-Quantum Cryptography · Interactive Explainer
@@ -83,14 +87,8 @@ export function App() {
             </ArticleParagraph>
           </div>
         </header>
-        <ObservationPreview />
-        <GuessScore />
-        <CandidateEnergies />
-        <SearchSpace />
-        <QuboScore />
-        <ExhaustiveSearch />
-        <AnnealingLandscape />
-        <TabuLandscape />
+        <LweSetup />
+        <ConfiguredArticleSections />
 
         <section aria-labelledby="closing-heading" className="mx-auto mt-16 max-w-3xl border-t border-border-subtle pt-12">
           <h2 id="closing-heading" className="article-heading mb-6 font-medium">
@@ -150,8 +148,25 @@ export function App() {
             </ArticleParagraph>
           </div>
         </section>
-      </ArticleLayout>
-    </MotionConfig>
+        </ArticleLayout>
+      </MotionConfig>
+    </LweLabProvider>
+  )
+}
+
+function ConfiguredArticleSections() {
+  const { instanceKey } = useLweLab()
+  return (
+    <div key={instanceKey}>
+      <ObservationPreview />
+      <GuessScore />
+      <CandidateEnergies />
+      <SearchSpace />
+      <QuboScore />
+      <ExhaustiveSearch />
+      <AnnealingLandscape />
+      <TabuLandscape />
+    </div>
   )
 }
 
