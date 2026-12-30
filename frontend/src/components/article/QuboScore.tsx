@@ -1,21 +1,24 @@
-import { useState } from 'react'
-import { lweToQUBO } from '@lwe-qubo/core/qubo'
+import { useState, type CSSProperties } from 'react'
 import { ArticleParagraph, Highlight } from '../ui/ArticleParagraph'
 import { BitSwitch } from '../ui/BitSwitch'
 import { EnergyValue } from '../ui/EnergyValue'
 import { FigureButton } from '../ui/FigureButton'
 import { FigureFrame } from '../ui/FigureFrame'
 import { MathExpr } from '../ui/MathExpr'
-import { exampleEnergyRange, observations, openingGuess, weights } from './observation-example'
-
-const qubo = lweToQUBO(weights, observations)
-const cells = qubo.matrix.map((row, i) => row.map((value, j) => ({
-  row: i, col: j, value,
-  signed: value === 0 ? '0' : `${value < 0 ? '−' : '+'}${Math.abs(value)}`,
-})))
+import { useLweLab } from './lwe-lab-context'
+import { enumerateCandidates } from './observation-example'
 
 export function QuboScore() {
-  const [guess, setGuess] = useState(openingGuess)
+  const { qubo, instance } = useLweLab()
+  const cells = qubo.matrix.map((row, i) => row.map((value, j) => ({
+    row: i, col: j, value,
+    signed: value === 0 ? '0' : `${value < 0 ? '−' : '+'}${Math.abs(value)}`,
+  })))
+  const energyRange = (() => {
+    const energies = enumerateCandidates(instance.n, bits => qubo.energy(bits)).map(candidate => candidate.energy)
+    return { min: Math.min(...energies), max: Math.max(...energies) }
+  })()
+  const [guess, setGuess] = useState(() => Array(instance.n).fill(0))
   const active = cells.map(row => row.map(cell =>
     cell.row <= cell.col && guess[cell.row] === 1 && guess[cell.col] === 1))
   const terms = cells.flat().filter(cell => active[cell.row][cell.col])
@@ -46,9 +49,13 @@ export function QuboScore() {
         Look at the three pieces. First,{' '}
         <MathExpr tex="\observed^T\observed" /> doesn&rsquo;t depend on{' '}
         <MathExpr tex="\candidate" /> at all. It is just a constant offset (
-        <code className="text-[0.9em] text-ink">{qubo.offset}</code> in our
-        example) that shifts every guess by the same amount without changing
-        which one wins. Second, because every bit is{' '}
+        <code className="text-[0.9em] text-ink">{qubo.offset}</code> for this
+        instance) that shifts every guess by the same amount without changing
+        which one wins.
+      </ArticleParagraph>
+
+      <ArticleParagraph>
+        Second, because every bit is{' '}
         <code className="text-[0.9em] text-ink">0</code> or{' '}
         <code className="text-[0.9em] text-ink">1</code>, squaring it does
         nothing: <MathExpr tex="\candidate_i^2 = \candidate_i" />. That lets us
@@ -77,14 +84,15 @@ export function QuboScore() {
         <span className="font-semibold text-qubo-pos">coupling cell</span>{' '}
         <MathExpr tex="Q_{ij}" /> (penalizing overshooting{' '}
         <MathExpr tex="\observed" />). Toggle any guess below and compare the
-        total with <a href="#score-a-guess" className="underline decoration-border-strong underline-offset-4 hover:decoration-brand">Score a guess</a>{' '}
+        total with{' '}
+        <a href="#score-a-guess" className="underline decoration-border-strong underline-offset-4 hover:decoration-brand">Score a guess</a>{' '}
         above. It gives the exact same energy every time.
       </ArticleParagraph>
 
       <FigureFrame title="Score a guess with QUBO" toolbar={
-        <FigureButton icon="reset" label="Retry with the opening guess" onClick={() => setGuess(openingGuess)} />
+        <FigureButton icon="reset" label="Reset candidate" onClick={() => setGuess(Array(instance.n).fill(0))} />
       }>
-        <div className="qubo-equation">
+        <div className="qubo-equation" style={{ '--qubo-size': instance.n } as CSSProperties}>
           <div className="qubo-bits operand-secret" role="group" aria-label="Candidate bits">
             {guess.map((bit, col) => (
               <div key={col} className="grid justify-items-center gap-2">
@@ -100,7 +108,7 @@ export function QuboScore() {
             ))}
           </div>
           <div className="operand-brackets qubo-matrix">
-            <table className="qubo-table" aria-label="QUBO coefficients by candidate bit. Rows and columns are numbered 1 to 4.">
+            <table className="qubo-table" aria-label={`QUBO coefficients for ${instance.n} candidate bits`}>
               <tbody>
                 {cells.map((row, i) => (
                   <tr key={i}>
@@ -129,7 +137,7 @@ export function QuboScore() {
           <span>=</span>
           <span className="grid justify-items-center">
             <small>Energy</small>
-            <EnergyValue value={energy} range={exampleEnergyRange} />
+            <EnergyValue value={energy} range={energyRange} />
           </span>
         </div>
       </FigureFrame>

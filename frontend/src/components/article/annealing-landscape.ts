@@ -1,34 +1,15 @@
 import {
-  annealingMoves, generateLWEInstance, lweToQUBO, SeededRandom, tabuMoves, type AnnealingMove, type TabuMove,
+  annealingMoves, lweToQUBO, tabuMoves, type AnnealingMove, type LWEInstance, type TabuMove,
 } from '@lwe-qubo/core'
 
-export const BIT_LENGTHS = [2, 4, 6, 8] as const
-export const DEFAULT_BITS = 6
 export const DEFAULT_RUN_SEED = 10
 const SWEEPS = 30
 export const SEGMENT_POINTS = 16
 
-/**
- * Instance seeds whose landscape has a unique global minimum at the secret, several single-flip
- * local minima, and an annealing run from `DEFAULT_RUN_SEED` that escapes them.
- */
-const INSTANCE_SEEDS: Record<number, number> = { 2: 44, 4: 345, 6: 17, 8: 177 }
 const HEIGHT = 2.6
 const LIFT = 0.12
 const BOARD_SIZE = 8
 const MESH_PER_CELL = 10
-
-/** The core generator starts at four bits, so smaller boards draw the instance the same way here. */
-function instanceOf(n: number) {
-  const options = { n, m: n + 2, noiseBound: 1, coefficientBound: 4, seed: INSTANCE_SEEDS[n] }
-  if (n >= 4) return generateLWEInstance(options)
-  const random = new SeededRandom(options.seed)
-  const A = Array.from({ length: options.m }, () =>
-    Array.from({ length: n }, () => random.integer(-options.coefficientBound, options.coefficientBound)))
-  const secret = Array.from({ length: n }, () => random.bit())
-  const b = A.map(row => row.reduce((sum, a, i) => sum + a * secret[i], random.integer(-options.noiseBound, options.noiseBound)))
-  return { A, b }
-}
 
 export interface Cell {
   row: number
@@ -52,9 +33,9 @@ const catmullRom = (p0: number, p1: number, p2: number, p3: number, t: number) =
  * The n-bit energy landscape: the first ⌊n/2⌋ bits pick the row and the rest the column, each in
  * Gray-code order, scaled so the longer side always spans the same width.
  */
-function buildBoard(n: number) {
-  const { A, b } = instanceOf(n)
-  const qubo = lweToQUBO(A, b)
+function buildBoard(instance: LWEInstance) {
+  const { n } = instance
+  const qubo = lweToQUBO(instance.A, instance.b)
   const rowBits = Math.floor(n / 2)
   const rows = 2 ** rowBits
   const cols = 2 ** (n - rowBits)
@@ -153,10 +134,10 @@ function buildBoard(n: number) {
 
 export type Board = ReturnType<typeof buildBoard>
 
-const boards = new Map<number, Board>()
-export function boardOf(n: number) {
-  let board = boards.get(n)
-  if (!board) boards.set(n, (board = buildBoard(n)))
+const boards = new WeakMap<LWEInstance, Board>()
+export function boardOf(instance: LWEInstance) {
+  let board = boards.get(instance)
+  if (!board) boards.set(instance, (board = buildBoard(instance)))
   return board
 }
 
@@ -215,7 +196,7 @@ export interface TabuStep extends TabuMove {
 /** Tabu search with a tenure of half the bits, so a flipped bit stays locked long enough to see. */
 export function tabuRun(board: Board, seed: number) {
   const { n, qubo, cellOf, movePoints } = board
-  const tenure = Math.max(1, n / 2)
+  const tenure = Math.max(1, Math.floor(n / 2))
   const moves = [...tabuMoves(qubo, { seed, tenure, numIterations: n * TABU_MOVES_PER_BIT })]
   const segments: PathSegment[] = []
   let bestState = moves[0].state

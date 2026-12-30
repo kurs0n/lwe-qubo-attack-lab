@@ -7,16 +7,21 @@ import { EnergyValue } from '../ui/EnergyValue'
 import { FigureButton } from '../ui/FigureButton'
 import { FigureFrame } from '../ui/FigureFrame'
 import { MathExpr } from '../ui/MathExpr'
-import { exampleCandidates, exampleEnergyRange, openingGuess, scoreGuess } from './observation-example'
-
-const byEnergy = [...exampleCandidates].sort((a, b) => a.energy - b.energy)
+import { useLweLab } from './lwe-lab-context'
+import { enumerateCandidates, scoreGuess } from './observation-example'
 
 export function CandidateEnergies() {
-  const [guess, setGuess] = useState(openingGuess)
+  const { instance } = useLweLab()
+  const { A, b } = instance
+  const [guess, setGuess] = useState(() => Array(instance.n).fill(0))
   const [order, setOrder] = useState<'Binary' | 'Search'>('Binary')
   const [highlight, setHighlight] = useState(false)
   const selectedBits = guess.join('')
-  const { differences, energy } = scoreGuess(guess)
+  const candidates = enumerateCandidates(instance.n, bits => scoreGuess(A, b, bits).energy)
+  const energies = candidates.map(({ energy }) => energy)
+  const energyRange = { min: Math.min(...energies), max: Math.max(...energies) }
+  const byEnergy = [...candidates].sort((a, b) => a.energy - b.energy)
+  const { differences, energy } = scoreGuess(A, b, guess)
   const terms = differences.map(v => v < 0 ? `(${v})^2` : `${v}^2`)
 
   return (
@@ -26,28 +31,31 @@ export function CandidateEnergies() {
       </h2>
 
       <ArticleParagraph>
-        With only four bits in the secret, there are just{' '}
-        <MathExpr tex="2^4 = 16" /> possible keys, which is small enough to
-        score every single one at once. Below is the full search space for the
-        same problem. Click any card to inspect its squared differences, switch
-        the order from{' '}
+        With {instance.n} bits in the secret, there are just{' '}
+        <MathExpr tex={`2^{${instance.n}} = ${2 ** instance.n}`} /> possible
+        keys, which is small enough to score every single one at once.
+      </ArticleParagraph>
+
+      <ArticleParagraph>
+        Below is the full search space for the shared instance. Click any card
+        to inspect its squared differences, switch the order from{' '}
         <strong className="font-semibold text-ink">Binary</strong> to{' '}
         <strong className="font-semibold text-ink">Search</strong> to sort by
         energy, and toggle <MathExpr tex="E_{\min}" /> to highlight the winner
-        at <code className="text-[0.9em] text-ink">3</code>.
+        at the minimum energy.
       </ArticleParagraph>
 
       <FigureFrame title="Explore the search space" toolbar={
         <FigureButton icon="reset" label="Reset search space" onClick={() => {
-          setGuess(openingGuess)
+          setGuess(Array(instance.n).fill(0))
           setOrder('Binary')
           setHighlight(false)
         }} />
       }>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Candidate energies">
-          {(order === 'Binary' ? exampleCandidates : byEnergy).map(({ binary, bits, energy: value }) => {
+          {(order === 'Binary' ? candidates : byEnergy).map(({ binary, bits, energy: value }) => {
             const selected = binary === selectedBits
-            const marked = highlight && value === exampleEnergyRange.min
+            const marked = highlight && value === energyRange.min
             return (
               <motion.button type="button" key={binary} layout="position" layoutDependency={order}
                 transition={{ layout: SPRINGS.smooth }} aria-pressed={selected} onClick={() => setGuess(bits)}
@@ -60,7 +68,7 @@ export function CandidateEnergies() {
                 </span>
                 <span className="my-1 block font-mono text-xl font-semibold">{value}</span>
                 <span className="block overflow-hidden rounded-full bg-subtle" aria-hidden="true">
-                  <span className="energy-bar" style={{ width: `${100 * value / exampleEnergyRange.max}%` }} />
+                  <span className="energy-bar" style={{ width: `${energyRange.max === 0 ? 0 : 100 * value / energyRange.max}%` }} />
                 </span>
               </motion.button>
             )
@@ -83,7 +91,7 @@ export function CandidateEnergies() {
           <CandidateVector bits={selectedBits} />
           <div className="flex flex-wrap items-baseline gap-2">
             <MathExpr tex={`E(\\candidate) = ${terms.join(' + ')} =`} />
-            <EnergyValue value={energy} range={exampleEnergyRange} />
+            <EnergyValue value={energy} range={energyRange} />
           </div>
         </div>
         <label className="mt-4 ml-auto flex w-fit cursor-pointer items-center gap-2 text-sm text-ink-secondary">

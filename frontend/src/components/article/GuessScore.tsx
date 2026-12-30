@@ -6,15 +6,22 @@ import { BitSwitch } from '../ui/BitSwitch'
 import { EnergyValue } from '../ui/EnergyValue'
 import { FigureFrame } from '../ui/FigureFrame'
 import { MathExpr } from '../ui/MathExpr'
-import { exampleEnergyRange, fixedNoise, observations, openingGuess, scoreGuess, weightedSums } from './observation-example'
-
-// All weights are positive, so each prediction ranges from zero to its full row sum.
-const maxDifference = Math.max(...weightedSums([1, 1, 1, 1]).map((sum, i) =>
-  Math.max(Math.abs(observations[i]), Math.abs(sum - observations[i]))))
+import { useLweLab } from './lwe-lab-context'
+import { enumerateCandidates, scoreGuess } from './observation-example'
 
 export function GuessScore() {
-  const [guess, setGuess] = useState(openingGuess)
-  const { predicted, differences, squares, energy } = scoreGuess(guess)
+  const { instance } = useLweLab()
+  const { A, b, error } = instance
+  const [guess, setGuess] = useState(() => Array(instance.n).fill(0))
+  const { predicted, differences, squares, energy } = scoreGuess(A, b, guess)
+  const maximumDifference = Math.max(1, ...A.map((row, i) => {
+    const minPrediction = row.reduce((sum, value) => sum + Math.min(0, value), 0)
+    const maxPrediction = row.reduce((sum, value) => sum + Math.max(0, value), 0)
+    return Math.max(Math.abs(minPrediction - (b[i] ?? 0)), Math.abs(maxPrediction - (b[i] ?? 0)))
+  }))
+  const candidateEnergies = enumerateCandidates(instance.n, bits => scoreGuess(A, b, bits).energy)
+    .map(candidate => candidate.energy)
+  const energyRange = { min: Math.min(...candidateEnergies), max: Math.max(...candidateEnergies) }
 
   return (
     <section id="score-a-guess" aria-labelledby="guess-score-heading" className="mx-auto mt-16 max-w-3xl scroll-mt-20">
@@ -26,9 +33,12 @@ export function GuessScore() {
         Now look at the problem from the attacker&rsquo;s side. You are given
         the public matrix <MathExpr tex="\weights" /> and the noisy observations{' '}
         <MathExpr tex="\observed" />, while the true secret{' '}
-        <MathExpr tex="\secret" /> stays hidden. You can&rsquo;t invert the
-        equation directly, so instead you test a candidate guess{' '}
-        <MathExpr tex="\candidate" />: multiply{' '}
+        <MathExpr tex="\secret" /> stays hidden from the solver.
+      </ArticleParagraph>
+
+      <ArticleParagraph>
+        You can&rsquo;t invert the equation directly, so instead you test a
+        candidate guess <MathExpr tex="\candidate" />: multiply{' '}
         <MathExpr tex="\weights\candidate" /> to see what it predicts, subtract
         the real <MathExpr tex="\observed" /> row by row, square each difference
         so positive and negative misses don&rsquo;t cancel out, and add them up.
@@ -48,7 +58,7 @@ export function GuessScore() {
       <FigureFrame
         title="Score a guess"
         toolbar={
-          <FigureButton icon="reset" label="Retry with the opening guess" onClick={() => setGuess(openingGuess)} />
+          <FigureButton icon="reset" label="Reset candidate" onClick={() => setGuess(Array(instance.n).fill(0))} />
         }
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -61,16 +71,16 @@ export function GuessScore() {
               ))}
             </div>
           </div>
-          <span className="guess-noise operand-noise" role="group" aria-label="Fixed error">
+          <span className="guess-noise operand-noise" role="group" aria-label="Generated error vector">
             <MathExpr tex="e =" />
             <span className="operand-brackets">
-              {fixedNoise.map((value, i) => (
+              {error.map((value, i) => (
                 <span key={i}>{String(value).replace('-', '−')}</span>
               ))}
             </span>
           </span>
         </div>
-        <table className="guess-table" aria-label="Squared differences for the four observations">
+        <table className="guess-table" aria-label={`Squared differences for the ${instance.m} observations`}>
           <thead>
             <tr>
               <th scope="col">Predicted<br /><MathExpr tex="\weights\candidate" /></th>
@@ -82,40 +92,31 @@ export function GuessScore() {
           <tbody>
             {differences.map((difference, i) => (
               <tr key={i}>
-                <td><AnimatedValue value={predicted[i]} /></td>
-                <td><AnimatedValue value={observations[i]} /></td>
+                <td><AnimatedValue value={predicted[i] ?? 0} /></td>
+                <td><AnimatedValue value={b[i] ?? 0} /></td>
                 <td>
                   <AnimatedValue value={difference} />
                   <div className="difference-track" aria-hidden="true">
                     <span className={difference < 0 ? 'negative' : 'positive'}
-                      style={{ width: `${Math.abs(difference) / maxDifference * 50}%` }} />
+                      style={{ width: `${Math.abs(difference) / maximumDifference * 50}%` }} />
                   </div>
                 </td>
-                <td><AnimatedValue value={squares[i]} /></td>
+                <td><AnimatedValue value={squares[i] ?? 0} /></td>
               </tr>
             ))}
           </tbody>
         </table>
         <div className="flex items-baseline justify-end gap-3 border-t border-border-subtle pt-4" role="status">
-          <EnergyValue value={energy} range={exampleEnergyRange} className="min-w-[3ch] text-right" />
+          <EnergyValue value={energy} range={energyRange} className="min-w-[3ch] text-right" />
         </div>
       </FigureFrame>
 
       <ArticleParagraph>
         Try flipping the bits of <MathExpr tex="\candidate" /> above until the
-        energy gets as low as possible. Even when you find the best guess, the
-        score bottoms out at <code className="text-[0.9em] text-ink">3</code>,
-        not <code className="text-[0.9em] text-ink">0</code>. When{' '}
-        <MathExpr tex="\candidate" /> matches the true secret{' '}
-        <MathExpr tex="\secret" /> bit for bit, the hidden{' '}
-        <span className="observation-noise font-semibold">noise</span> still
-        separates <MathExpr tex="\weights\candidate" /> from{' '}
-        <MathExpr tex="\observed" /> by <MathExpr tex="-\noise" />, leaving a
-        floor of{' '}
-        <MathExpr tex="\|\noise\|^2 = 1^2 + (-1)^2 + 0^2 + 1^2 = 3" />. As long
-        as the noise stays small, though, the true secret still has the lowest
-        score. Cracking the key now comes down to finding the guess with the
-        lowest energy.
+        energy reaches its minimum. When the candidate matches the true secret,
+        the residual energy is exactly <MathExpr tex="\|\noise\|^2" />.
+        Cracking the key is therefore a search for the guess with minimum
+        energy.
       </ArticleParagraph>
     </section>
   )

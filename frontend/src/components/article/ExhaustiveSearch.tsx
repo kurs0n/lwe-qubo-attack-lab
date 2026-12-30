@@ -1,13 +1,13 @@
-import { useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { energyColorStyle } from '../../design/tokens'
 import { ArticleParagraph, Highlight } from '../ui/ArticleParagraph'
-import { BitLengthPicker } from '../ui/BitLengthPicker'
 import { CandidateVector } from '../ui/CandidateVector'
 import { EnergyValue } from '../ui/EnergyValue'
 import { FigureButton } from '../ui/FigureButton'
 import { FigureFrame } from '../ui/FigureFrame'
 import { MathExpr } from '../ui/MathExpr'
-import { BIT_LENGTHS, DEFAULT_BITS, boardOf, grayIndex } from './annealing-landscape'
+import { boardOf, grayIndex } from './annealing-landscape'
+import { useLweLab } from './lwe-lab-context'
 
 const gray = (value: number) => value ^ (value >> 1)
 
@@ -16,22 +16,23 @@ const gray = (value: number) => value ^ (value >> 1)
  * Tiles share the annealing landscape's layout: the first half of the bits picks the row and the
  * rest the column, both in Gray-code order.
  */
-function candidatesOf(length: number) {
-  const { qubo, energyRange } = boardOf(length)
-  const candidates = Array.from({ length: 2 ** length }, (_, index) => {
-    const bits = gray(index).toString(2).padStart(length, '0')
+function candidatesOf(instance: Parameters<typeof boardOf>[0]) {
+  const { qubo, energyRange, n } = boardOf(instance)
+  const candidates = Array.from({ length: 2 ** n }, (_, index) => {
+    const bits = gray(index).toString(2).padStart(n, '0')
     return { bits, energy: qubo.energy(Array.from(bits, Number)) }
   })
-  const columnBits = Math.ceil(length / 2)
-  const tiles = Array.from({ length: 2 ** length }, (_, index) =>
+  const columnBits = Math.ceil(n / 2)
+  const tiles = Array.from({ length: 2 ** n }, (_, index) =>
     grayIndex((gray(index >> columnBits) << columnBits) | gray(index & (2 ** columnBits - 1))))
   return { candidates, tiles, energies: candidates.map(({ energy }) => energy), energyRange }
 }
 
 export function ExhaustiveSearch() {
-  const [length, setLength] = useState(DEFAULT_BITS)
+  const { instance } = useLweLab()
+  const length = instance.n
+  const { candidates, tiles, energies, energyRange } = useMemo(() => candidatesOf(instance), [instance])
   const [step, setStep] = useState(0)
-  const { candidates, tiles, energies, energyRange } = candidatesOf(length)
   const columns = 2 ** Math.ceil(length / 2)
   const { bits, energy } = candidates[step]
   const spacedBits = Array.from(bits).join(' ')
@@ -49,8 +50,12 @@ export function ExhaustiveSearch() {
           <MathExpr tex="Q" className="text-qubo-neg" />, it helps to see what
           the search space looks like. Most binary solvers explore by flipping
           one bit at a time, so instead of listing candidates in a flat row, we
-          can fold them onto a 2D grid using a <Highlight>Gray code</Highlight>,
-          an ordering where neighboring cells differ by just a single bit. Now{' '}
+          can fold them onto a 2D grid using a <Highlight>Gray code</Highlight>.
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          A Gray code is an ordering where neighboring cells differ by just a
+          single bit. Now{' '}
           <span className="font-semibold text-qubo-neg">blue</span> pockets mark
           low-energy valleys and{' '}
           <span className="font-semibold text-qubo-pos">red</span> patches mark
@@ -61,12 +66,19 @@ export function ExhaustiveSearch() {
           Our baseline is <Highlight>exhaustive search</Highlight> (brute
           force): start at one corner, step through every single candidate, and
           remember the lowest energy <MathExpr tex="E_{\min}" /> seen along the
-          way. For small secrets (<MathExpr tex="n \le 16" />), it is guaranteed
-          to find the true global optimum, which makes it our ground truth for
-          testing smarter solvers. Scrub the slider on the left, then switch
-          between 4, 6, and 8 bits on the right. Notice how it has to check
-          every high-energy region one by one just to be certain it didn&rsquo;t
-          miss anything.
+          way.
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          For small secrets (<MathExpr tex="n \le 16" />), it is guaranteed to
+          find the true global optimum, which makes it our ground truth for
+          testing smarter solvers.
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          Scrub the slider on the left. This exhaustive search uses the same
+          configured instance as the solvers below and checks every candidate
+          to be certain it did not miss the global minimum.
         </ArticleParagraph>
       </div>
 
@@ -90,10 +102,6 @@ export function ExhaustiveSearch() {
               ))}
             </div>
           </div>
-          <BitLengthPicker value={length} options={BIT_LENGTHS} onChange={next => {
-            setLength(next)
-            setStep(0)
-          }} />
         </div>
         <div className="mx-auto mt-5 flex max-w-lg flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border-subtle pt-4 text-sm">
           <CandidateVector bits={bits} className="basis-full sm:basis-auto" />

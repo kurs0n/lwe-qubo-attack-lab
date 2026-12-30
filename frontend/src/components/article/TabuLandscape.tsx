@@ -1,14 +1,14 @@
-import { Fragment, useState, type CSSProperties } from 'react'
+import { Fragment, useMemo, useState, type CSSProperties } from 'react'
 import { ArticleParagraph, Highlight } from '../ui/ArticleParagraph'
-import { BitLengthPicker } from '../ui/BitLengthPicker'
 import { CandidateVector } from '../ui/CandidateVector'
 import { EnergyValue } from '../ui/EnergyValue'
 import { FigureButton } from '../ui/FigureButton'
 import { FigureFrame } from '../ui/FigureFrame'
 import { MathExpr } from '../ui/MathExpr'
-import { BIT_LENGTHS, DEFAULT_BITS, DEFAULT_TABU_SEED, boardOf, tabuRun, type TabuStep } from './annealing-landscape'
+import { DEFAULT_TABU_SEED, boardOf, tabuRun, type TabuStep } from './annealing-landscape'
 import { usePlayback } from '../../hooks/usePlayback'
 import { LandscapeCanvas } from './LandscapeCanvas'
+import { useLweLab } from './lwe-lab-context'
 
 const legend = [
   { label: 'current', chip: 'border-brand-border bg-brand-soft text-brand', swatch: 'swatch-dot bg-brand' },
@@ -46,10 +46,10 @@ function describe(step: TabuStep, n: number, tenure: number) {
 }
 
 export function TabuLandscape() {
-  const [length, setLength] = useState(DEFAULT_BITS)
+  const { instance } = useLweLab()
+  const board = useMemo(() => boardOf(instance), [instance])
   const [seed, setSeed] = useState(DEFAULT_TABU_SEED)
   const [rotation, setRotation] = useState(40)
-  const board = boardOf(length)
   const { energyRange, markerOf } = board
   const run = tabuRun(board, seed)
   const last = run.steps.length - 1
@@ -74,11 +74,6 @@ export function TabuLandscape() {
     setSeed(value => value + 1)
     goTo(0)
   }
-  const changeLength = (next: number) => {
-    setLength(next)
-    goTo(0)
-  }
-
   return (
     <section id="tabu-search" aria-labelledby="tabu-search-heading" className="mx-auto mt-16 max-w-3xl scroll-mt-20">
       <h2 id="tabu-search-heading" className="article-heading mb-6 font-medium">
@@ -88,10 +83,14 @@ export function TabuLandscape() {
       <div className="space-y-6">
         <ArticleParagraph>
           Randomness isn&rsquo;t the only way out of a local minimum.{' '}
-          <Highlight>Tabu search</Highlight> uses short-term memory instead. From a starting guess, it checks <em>every</em> single-bit
-          flip at once and takes the best allowed move, even if every allowed
-          option goes uphill. To stop the search from immediately stepping back
-          into the valley it just left, the bit it flipped goes onto a{' '}
+          <Highlight>Tabu search</Highlight> uses short-term memory instead.
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          From a starting guess, it checks <em>every</em> single-bit flip at
+          once and takes the best allowed move, even when every option goes
+          uphill. To prevent an immediate retreat into the valley it just left,
+          the flipped bit goes onto a{' '}
           <strong className="font-semibold text-ink">tabu list</strong>, locking
           it out for a fixed number of moves called the{' '}
           <strong className="font-semibold text-ink">tenure</strong>.
@@ -100,12 +99,18 @@ export function TabuLandscape() {
         <ArticleParagraph>
           There is one exception, called <Highlight>aspiration</Highlight>: if
           flipping a locked bit would beat the lowest energy seen so far in the
-          run, the solver overrides the lock and takes it anyway. Step through
-          the search below to see every flip it evaluates on the surface (faint
-          lines were passed over, dashed lines were tabu) and watch the timeline
-          underneath track which bits are locked at each move. On the default
-          6-bit board, you can see it climb out of a local minimum and trigger
-          an aspiration override.
+          run, the solver overrides the lock and takes it anyway.
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          Step through the search below to see every flip it evaluates on the
+          surface (faint lines were passed over, dashed lines were tabu).
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          The timeline underneath shows which bits are locked at each move. On
+          the default 6-bit board, watch the search climb out of a local
+          minimum and trigger an aspiration override.
         </ArticleParagraph>
       </div>
       <FigureFrame title="Tabu search" badge={`seed ${seed}`}
@@ -125,7 +130,6 @@ export function TabuLandscape() {
             className="exhaustive-slider w-7 cursor-pointer accent-brand" />
           <LandscapeCanvas board={board} segments={run.segments} step={sceneStep} rotation={rotation}
             label={`${bits} · E = ${step.energy}`} description="Energy landscape with the tabu search path" />
-          <BitLengthPicker value={length} options={BIT_LENGTHS} onChange={changeLength} />
         </div>
 
         <label className="mx-auto mt-4 flex max-w-lg items-center gap-3 font-mono text-xs text-ink-secondary">
