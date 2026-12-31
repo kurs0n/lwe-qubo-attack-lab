@@ -36,6 +36,8 @@ interface SceneOptions {
   landscape: Board
   palette: ScenePalette
   reducedMotion: boolean
+  /** Distance from the camera to the map. */
+  distance: number
 }
 
 const Palette = d.struct({
@@ -80,7 +82,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, options: Sce
   const view = cameras.orbit(root, {
     size: surface,
     target: [0, 0.8, 0],
-    distance: 14,
+    distance: options.distance,
     yaw: 0.7,
     pitch: 0.68,
     fov: 0.62,
@@ -220,6 +222,7 @@ export async function createScene(root: TgpuRoot, surface: Surface, options: Sce
   const current = [0, 0, 0]
   let glide: { points: readonly number[]; start: number | null } | null = null
   let lastMove = -1
+  let turned = false
   const placeCurrent = (point: readonly number[]) => {
     current.splice(0, 3, ...point)
     markers.write(5, dot(current), { width: 18, color: role('brand') })
@@ -254,8 +257,11 @@ export async function createScene(root: TgpuRoot, surface: Surface, options: Sce
       if (!glide) placeCurrent(step.current)
     },
 
+    /** Turns the view, easing from the last angle; the first call sets it at once. */
     setYaw(yaw: number) {
       view.goal.yaw = yaw
+      if (!turned) view.jump()
+      turned = true
     },
 
     frame(frame: Frame) {
