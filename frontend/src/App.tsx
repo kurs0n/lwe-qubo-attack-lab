@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { SearchSpace } from './components/article/SearchSpace'
 import { CandidateEnergies } from './components/article/CandidateEnergies'
 import { MotionConfig } from 'motion/react'
@@ -13,12 +14,27 @@ import { MathExpr } from './components/ui/MathExpr'
 import { LweLabProvider } from './components/article/LweLabContext'
 import { useLweLab } from './components/article/lwe-lab-context'
 import { LweSetup } from './components/article/LweSetup'
+import { useViewMode } from './hooks/useViewMode'
+
+const Presentation = lazy(() => import('./components/presentation/Presentation'))
 
 export function App() {
+  const { mode, toggleMode } = useViewMode()
   return (
     <LweLabProvider>
-      <MotionConfig reducedMotion="user">
-        <ArticleLayout>
+      {mode === 'presentation' ? (
+        <Suspense fallback={null}><Presentation onToggleMode={toggleMode} /></Suspense>
+      ) : (
+        <Article onToggleMode={toggleMode} />
+      )}
+    </LweLabProvider>
+  )
+}
+
+function Article({ onToggleMode }: { onToggleMode: () => void }) {
+  return (
+    <MotionConfig reducedMotion="user">
+      <ArticleLayout onToggleMode={onToggleMode}>
         <header className="mx-auto max-w-3xl">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-brand-border bg-brand-soft px-3 py-1 font-mono text-xs font-medium text-brand">
             Post-Quantum Cryptography · Interactive Explainer
@@ -148,9 +164,8 @@ export function App() {
             </ArticleParagraph>
           </div>
         </section>
-        </ArticleLayout>
-      </MotionConfig>
-    </LweLabProvider>
+      </ArticleLayout>
+    </MotionConfig>
   )
 }
 

@@ -155,9 +155,9 @@ export interface AnnealingStep extends AnnealingMove {
   jump: boolean
 }
 
-export function annealingRun(board: Board, seed: number) {
+export function annealingRun(board: Board, seed: number, numSweeps = SWEEPS) {
   const { qubo, cellOf, movePoints } = board
-  const moves = [...annealingMoves(qubo, { seed, numSweeps: SWEEPS })]
+  const moves = [...annealingMoves(qubo, { seed, numSweeps })]
   const segments: PathSegment[] = []
   let bestState = moves[0].state
   const steps = moves.map((move, index): AnnealingStep => {

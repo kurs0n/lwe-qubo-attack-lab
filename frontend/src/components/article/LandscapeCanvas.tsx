@@ -24,6 +24,7 @@ function readPalette(): ScenePalette {
 function hostLandscape(
   canvas: HTMLCanvasElement,
   board: Board,
+  distance: number,
   labels: { current: HTMLElement; minimum: HTMLElement },
   onError: (error: unknown) => void,
 ) {
@@ -31,6 +32,7 @@ function hostLandscape(
   const options = {
     landscape: board,
     palette: readPalette(),
+    distance,
     reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
   }
   return web.host(createScene, options, {
@@ -52,12 +54,14 @@ interface LandscapeCanvasProps {
   segments: readonly PathSegment[]
   step: SceneStep
   rotation: number
+  /** Camera distance; it stays fixed while the view turns. */
+  distance?: number
   label: string
   description: string
 }
 
 /** The WebGPU energy landscape with labels for the current state and the global minimum. */
-export function LandscapeCanvas({ board, segments, step, rotation, label, description }: LandscapeCanvasProps) {
+export function LandscapeCanvas({ board, segments, step, rotation, distance = 14, label, description }: LandscapeCanvasProps) {
   const [error, setError] = useState<string | null>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const currentLabelRef = useRef<HTMLSpanElement>(null)
@@ -69,7 +73,7 @@ export function LandscapeCanvas({ board, segments, step, rotation, label, descri
     const current = currentLabelRef.current
     const minimum = minimumLabelRef.current
     if (!canvas || !current || !minimum) return
-    const hosted = hostLandscape(canvas, board, { current, minimum }, cause => setError(String(cause)))
+    const hosted = hostLandscape(canvas, board, distance, { current, minimum }, cause => setError(String(cause)))
     const visibility = new IntersectionObserver(([entry]) => (entry.isIntersecting ? hosted.resume() : hosted.pause()))
     const theme = new MutationObserver(() => hosted.send(({ scene }) => scene.setPalette(readPalette())))
     visibility.observe(canvas)
@@ -81,7 +85,7 @@ export function LandscapeCanvas({ board, segments, step, rotation, label, descri
       hosted.destroy()
       hostedRef.current = null
     }
-  }, [board])
+  }, [board, distance])
 
   useEffect(() => {
     hostedRef.current?.send(({ scene }) => scene.showRun(segments))

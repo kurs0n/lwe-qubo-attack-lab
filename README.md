@@ -240,4 +240,9 @@ Start the static React application with:
 npm run dev --workspace lwe-qubo-frontend
 ```
 
+The button in the top-right corner switches between the article and a six-slide presentation
+(`?mode=presentation`) built on one frozen LWE instance. Arrow keys, Page Up/Down, Space, or a
+clicker drive it: "next" first plays the slide's animation, then moves on. The 3D landscapes need a
+browser with WebGPU.
+
 For manual experiments and Python reference solvers, use the Python library instructions above. The TypeScript generator uses its own deterministic seeded PRNG; a given seed is repeatable within TypeScript, but does not reproduce NumPy's random sequence.
